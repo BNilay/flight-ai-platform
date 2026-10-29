@@ -21,14 +21,15 @@
 
 **Amaç:** Veri üretmeden önce üç tablonun alanlarını, ilişkilerini ve temel varsayımları kesinleştirmek.
 
-- [ ] `users` şemasını belirle: `user_id`, `age_group`, `home_city`, `signup_date`.
-- [ ] `flights` şemasını belirle: `flight_id`, `origin`, `destination`, `departure_datetime`, `duration_min`, `stops`, `cabin_class`, `price`.
-- [ ] `bookings` şemasını belirle: `booking_id`, `user_id`, `flight_id`, `booking_datetime`, `passenger_count`, `paid_price`.
-- [ ] İlişkileri çiz: `users (1) → (N) bookings`, `flights (1) → (N) bookings`.
-- [ ] İş kurallarını yaz: `booking_datetime < departure_datetime`; fiyat pozitif; uçuşun çıkış ve varış şehirleri farklı; yabancı anahtarlar geçerli.
-- [ ] Veri kapsamını netleştir: 24 ay, küçük sürüm için 3.000 kullanıcı / 10 rota; tek havayolu varsayımı.
-- [ ] Üretim tercihlerini `src/config.py` dosyasına taslak olarak yaz: `seed=42`, tarih aralığı, rota listesi, ölçek parametreleri.
-- [ ] Daha önceki sentetik veriler ile yeni planın farklarını kısa bir notla belgele.
+- [✅] `users` şemasını belirle: `user_id`, `age_group`, `home_city`, `signup_date`.
+- [✅] `users` şemasını belirle: `user_id`, `age_group`, `home_city`, `signup_date`.
+- [✅] `flights` şemasını belirle: `flight_id`, `origin`, `destination`, `departure_datetime`, `duration_min`, `stops`, `cabin_class`, `price`.
+- [✅] `bookings` şemasını belirle: `booking_id`, `user_id`, `flight_id`, `booking_datetime`, `passenger_count`, `paid_price`.
+- [✅] İlişkileri çiz: `users (1) → (N) bookings`, `flights (1) → (N) bookings`.
+- [✅] İş kurallarını yaz: `booking_datetime < departure_datetime`; fiyat pozitif; uçuşun çıkış ve varış şehirleri farklı; yabancı anahtarlar geçerli.
+- [✅] Veri kapsamını netleştir: 24 ay, küçük sürüm için 3.000 kullanıcı / 10 rota; tek havayolu varsayımı.
+- [✅] Üretim tercihlerini `src/config.py` dosyasına taslak olarak yaz: `seed=42`, tarih aralığı, rota listesi, ölçek parametreleri.
+- [✅] Daha önceki sentetik veriler ile yeni planın farklarını kısa bir notla belgele.
 
 **Günün çıktısı:** `docs/data_dictionary.md` (sütunlar, türler, ilişkiler, iş kuralları) ve `src/config.py` taslağı.  
 **Bitti sayılması için:** Her tablonun neyi temsil ettiği ve bütün anahtarların nasıl bağlandığı açıklanabiliyor.
