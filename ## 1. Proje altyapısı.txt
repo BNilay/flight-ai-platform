@@ -1,0 +1,121 @@
+## 1. Proje altyapısı
+[x] Mevcut notebook ve CSV dosyalarının envanterini çıkar
+[ ] Orijinal Hindistan verisini salt okunur yedekle
+[ ] Python ortamı ve bağımlılıkları doğrula
+[x] Klasör yapısı, Git ve .gitignore düzenini oluştur
+[ ] Sabit random seed ve konfigürasyonu belirle
+
+## 2. Orijinal veri analizi
+[x] 300.000 kaydın sütunlarını ve türlerini doğrula
+[ x Eksik, tekrarlı ve tutarsız kayıtları incele
+[x] Şehir, rota, havayolu ve sınıf dağılımlarını analiz et
+[x] Fiyat, süre ve aktarma ilişkilerini incele
+[] Temel veri kalitesi raporunu kaydet
+
+## 3. Rota genişletme tasarımı
+[ ] 15 şehirlik havalimanı listesini kesinleştir
+[ ] Gerçek bağlantıları ve coğrafi mesafeleri doğrula
+[ ] Hedef 100–150 yönlü rotayı seç
+[ ] Yeni rotaların gerçek/sentetik kaynak etiketlerini tanımla
+[ ] Rota bazlı kayıt sayısı ve dağılım hedeflerini belirle
+[ ] Fiyat, süre, havayolu, sınıf ve aktarma üretim kurallarını belgele
+
+## 4. Genişletilmiş uçuş veri seti
+[ ] Orijinal 300.000 kaydı değiştirmeden koru
+[ ] Yeni rotalara sentetik uçuş teklifleri üret
+[ ] Tutarlı fiyat, süre ve aktarma değerleri oluştur
+[ ] Her kayda benzersiz teklif kimliği ata
+[ ] Veri kaynağını original/synthetic olarak işaretle
+[ ] Tarih ve teklif uygunluk bilgilerini tasarla
+[ ] Veri kalitesi ve rota kapsamı testlerini çalıştır
+[ ] flight_booking_extended.csv dosyasını kaydet
+
+## 5. Sentetik müşteri tasarımı
+[ ] Müşteri tablosunun alanlarını belirle
+[ ] Ana havalimanı ve seyahat sıklığı dağılımlarını tasarla
+[ ] İş, ekonomik, tatil ve premium davranışlarını tanımla
+[ ] Bütçe, aktarma, sınıf ve havayolu tercihlerini tasarla
+[ ] Tekrar eden rota ve destinasyon tercihlerini oluştur
+[ ] Davranış çeşitliliği için kontrollü rastgelelik ekle
+[ ] Simülasyon varsayımlarını dokümante et
+
+## 6. Rezervasyon ve geçmiş üretimi
+[ ] Kullanıcı kimliklerini ve profillerini oluştur
+[ ] Her kullanıcı için kronolojik seyahat niyeti oluştur
+[ ] Uygun rota ve gerçekçi tarih seç
+[ ] Geçerli uçuş tekliflerini aday havuzundan getir
+[ ] Profil tercihleriyle teklif seçimi/satın alma simüle et
+[ ] Teklif, rezervasyon ve bilet tablolarını ayrı tut
+[ ] Satın alma tarihi < uçuş tarihi tutarlılığını doğrula
+[ ] Kullanıcı geçmişi, rota tekrarı ve harcama dağılımını test et
+[ ] Veri sızıntısına yol açacak profil alanlarını işaretle
+
+## 7. ML veri hazırlığı
+[ ] Kullanıcı bazlı özellikler çıkar
+[ ] Eğitim/doğrulama/test stratejisini belirle
+[ ] Kronolojik ayrım ve ortak zaman kesimi alternatiflerini değerlendir
+[ ] Özellikleri yalnızca eğitim verisinden hesapla
+[ ] Eksik değer, ölçekleme ve kodlamayı pipeline içine al
+[ ] Basit baseline yöntemlerini tanımla
+
+## 8. K-Means segmentasyonu
+[ ] Seyahat sıklığı, ortalama harcama ve tercih özelliklerini seç
+[ ] StandardScaler ile ölçekle
+[ ] Elbow ve Silhouette analizlerini yap
+[ ] Küme sayısını veriye göre belirle
+[ ] Segmentleri davranışlarına göre isimlendir
+[ ] Segment dağılımını ve ayırt edici özelliklerini raporla
+[ ] Sentetik profil etiketlerini model girişinden ayrı tut
+
+## 9. Apriori rota önerisi
+[ ] Geçmiş rotalardan kullanıcı sepetleri oluştur
+[ ] TransactionEncoder uygula
+[ ] Support eşikleri ve kombinasyon boyutlarını dene
+[ ] Confidence ve lift kuralları oluştur
+[ ] Top-N rota öneri fonksiyonunu geliştir
+[ ] Geçmiş rota tekrarlarına ilişkin stratejiyi belirle
+[ ] Hit Rate@3 ve Coverage@3 ölç
+[ ] Popularity-Based baseline ile karşılaştır
+[ ] Orijinal/sentetik veri sınırlamalarını raporla
+
+## 10. Content-Based öneri
+[ ] Uçuş özelliklerini temizle ve sayısallaştır
+[ ] Kullanıcı tercih vektörlerini eğitim geçmişinden oluştur
+[ ] Rota ve tarih filtrelerini önce uygula
+[ ] Fiyat, süre, aktarma, sınıf ve havayolu skorlarını oluştur
+[ ] Cosine Similarity veya uygun skor yaklaşımını dene
+[ ] Top-3 uçuş önerisi fonksiyonunu geliştir
+[ ] Popülerlik/fiyat sıralaması baseline ile karşılaştır
+[ ] Precision@K veya uygun offline metrikleri değerlendir
+
+## 11. ML doğrulama ve teslim
+[ ] Modellerin yeniden üretilebilirliğini test et
+[ ] Veri sızıntısı ve sentetik davranış yanlılığını kontrol et
+[ ] Başarı metriklerini karşılaştırmalı raporla
+[ ] Öneri sonuçlarını açıklayan örnek kullanıcı senaryoları hazırla
+[ ] Model kodunu notebook dışına modüller olarak taşı
+[ ] Gerekli çıktı dosyalarını ve kullanım kılavuzunu hazırla
+[ ] API entegrasyonu için fonksiyon sözleşmelerini belirle
+
+## 12. .NET backend
+[ ] ASP.NET Core Web API projesini oluştur
+[ ] PostgreSQL şemasını ve EF Core migration'larını geliştir
+[ ] Kullanıcı kayıt/giriş ve JWT işlemlerini ekle
+[ ] Uçuş arama ve filtreleme endpoint'lerini geliştir
+[ ] Rezervasyon ve simüle edilmiş bilet satın alma akışını ekle
+[ ] Veri doğrulama, hata yönetimi ve API testlerini yap
+
+## 13. Entegrasyon ve arayüz
+[ ] Python model entegrasyon yöntemini seç
+[ ] Öneri endpoint'lerini bağla
+[ ] Uçuş arama, detay, rezervasyon ve öneri ekranlarını oluştur
+[ ] Uçtan uca senaryoları test et
+[ ] Performans, hata ve güvenlik kontrollerini tamamla
+
+## 14. Raporlama ve teslim
+[ ] 1. ara raporu finalize et
+[ ] Veri üretimi ve ML metodolojisini belgele
+[ ] Model sonuçlarını grafik ve tablolarla sun
+[ ] Sistem mimarisi ve API dokümantasyonunu tamamla
+[ ] Deney sınırlamalarını ve gelecek çalışmaları yaz
+[ ] Demo, GitHub README ve sunumu hazırla

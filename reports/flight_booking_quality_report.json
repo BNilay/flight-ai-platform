@@ -1,0 +1,217 @@
+{
+  "status": "success",
+  "source_rows": 300153,
+  "synthetic_rows": 100000,
+  "total_rows": 400153,
+  "city_count": 15,
+  "directed_route_count": 130,
+  "new_directed_routes": 100,
+  "source_sha256_before": "c27377aa4451d4427794523f3292dd2c2dc312f29c6d880aef4df1dcf1aaf7a3",
+  "source_sha256_after": "c27377aa4451d4427794523f3292dd2c2dc312f29c6d880aef4df1dcf1aaf7a3",
+  "checks": {
+    "source_row_count": {
+      "passed": true,
+      "observed": 300153
+    },
+    "source_index_is_row_ordinal": {
+      "passed": true,
+      "observed": true
+    },
+    "source_checksum_recorded": {
+      "passed": true,
+      "observed": "c27377aa4451d4427794523f3292dd2c2dc312f29c6d880aef4df1dcf1aaf7a3"
+    },
+    "synthetic_count": {
+      "passed": true,
+      "observed": 100000
+    },
+    "cities_15": {
+      "passed": true,
+      "observed": 15
+    },
+    "full_network_130_directions": {
+      "passed": true,
+      "observed": 130
+    },
+    "synthetic_only_on_100_added_directions": {
+      "passed": true,
+      "observed": 100
+    },
+    "no_synthetic_offers_on_original_routes": {
+      "passed": true,
+      "observed": 0
+    },
+    "distinct_city_ends": {
+      "passed": true,
+      "observed": 0
+    },
+    "positive_prices": {
+      "passed": true,
+      "observed": 0
+    },
+    "duration_range_0_5_to_30": {
+      "passed": true,
+      "observed": [
+        0.55,
+        30.0
+      ]
+    },
+    "days_left_1_49": {
+      "passed": true,
+      "observed": [
+        1,
+        49
+      ]
+    },
+    "valid_stops": {
+      "passed": true,
+      "observed": {
+        "one": 65056,
+        "zero": 27684,
+        "two_or_more": 7260
+      }
+    },
+    "valid_classes": {
+      "passed": true,
+      "observed": {
+        "Economy": 68863,
+        "Business": 31137
+      }
+    },
+    "time_categories": {
+      "passed": true,
+      "observed": true
+    },
+    "unique_offer_ids": {
+      "passed": true,
+      "observed": 0
+    },
+    "synthetic_offer_id_namespace": {
+      "passed": true,
+      "observed": 100000
+    },
+    "synthetic_source_flag": {
+      "passed": true,
+      "observed": [
+        "synthetic"
+      ]
+    },
+    "flight_codes_reusable": {
+      "passed": true,
+      "observed": 22193
+    },
+    "nonstop_has_no_transit": {
+      "passed": true,
+      "observed": 27684
+    },
+    "connecting_has_transit_and_legs": {
+      "passed": true,
+      "observed": 72316
+    },
+    "two_or_more_has_two_transit_airports_and_three_legs": {
+      "passed": true,
+      "observed": 7260
+    },
+    "leg_and_layover_sum_consistent": {
+      "passed": true,
+      "observed": true
+    },
+    "leg_distance_not_shorter_than_route": {
+      "passed": true,
+      "observed": 1.000042909246943
+    },
+    "carrier_cabin_compatibility": {
+      "passed": true,
+      "observed": {
+        "Air_India|Business": 31137,
+        "Air_India|Economy": 33115,
+        "Indigo|Economy": 29454,
+        "SpiceJet|Economy": 6294
+      }
+    },
+    "carrier_class_exists_in_source": {
+      "passed": true,
+      "observed": [
+        "Air_India|Business",
+        "Air_India|Economy",
+        "Indigo|Economy",
+        "SpiceJet|Economy"
+      ]
+    },
+    "synthetic_flight_code_matches_carrier": {
+      "passed": true,
+      "observed": 0
+    },
+    "economy_carrier_mix_matches_eligible_source_share": {
+      "passed": true,
+      "observed": 0.002942868906714746
+    },
+    "all_new_routes_have_offers": {
+      "passed": true,
+      "observed": 381
+    },
+    "unequal_route_density_allocation": {
+      "passed": true,
+      "observed": [
+        381,
+        1290
+      ]
+    },
+    "route_cabin_price_diversity": {
+      "passed": true,
+      "observed": 106
+    },
+    "class_fare_separation_plausible": {
+      "passed": true,
+      "observed": {
+        "Business": 45569.0,
+        "Economy": 4901.0
+      }
+    },
+    "distance_model_fitted_from_source": {
+      "passed": true,
+      "observed": {
+        "economy_log_distance_slope": 0.1314822242636473,
+        "business_log_distance_slope": 0.05294380355172003,
+        "training_rows": 300153
+      }
+    },
+    "route_city_airport_mapping": {
+      "passed": true,
+      "observed": 130
+    },
+    "economy_last_week_pricing_rises": {
+      "passed": true,
+      "observed": {
+        "days_1_7": 8985.0,
+        "days_43_49": 4009.0
+      }
+    },
+    "source_unchanged": {
+      "passed": true,
+      "observed": "c27377aa4451d4427794523f3292dd2c2dc312f29c6d880aef4df1dcf1aaf7a3"
+    },
+    "source_rows_preserved_exactly": {
+      "passed": true,
+      "observed": 300153
+    },
+    "source_values_preserved_exactly": {
+      "passed": true,
+      "observed": "first 300153 rows compared across all 12 source columns"
+    }
+  },
+  "fare_model": {
+    "distance_slope_economy": 0.1314822242636473,
+    "distance_slope_business": 0.05294380355172003,
+    "training_log_rmse": 0.28308574675090903
+  },
+  "outputs": [
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\data\\processed\\flight_booking_extended.csv",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_quality_report.json",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_route_manifest.csv",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_route_assumptions.md",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_distribution_comparison.png",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_calibration_comparison.csv",
+    "C:\\Users\\ybelk\\Desktop\\BitirmeEski\\reports\\flight_booking_distribution_summary.csv"
+  ]
+}

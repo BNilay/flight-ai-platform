@@ -1,0 +1,41 @@
+Projede tek bir havayolu şirketinin müşterilerine geçmiş seyahat davranışlarına göre kişiselleştirilmiş rota, uçuş ve kampanya önerileri sunan bir sistem geliştiriyorum.
+
+Ana veri seti yaklaşık 300 bin uçuş kaydından oluşuyor. Veri setinde rota, sınıf, fiyat, aktarma sayısı, uçuş süresi gibi bilgiler bulunuyor. Veri setinde başlangıçta farklı havayolu isimleri vardı ancak proje tek bir havayolu şirketi senaryosunda geliştirildiği için `airline` özelliğini modelleme sürecinde kullanmıyorum; tüm uçuşları aynı şirketin geçmiş operasyon verisi olarak kabul ediyorum.
+
+Veri setinde gerçek müşteri kimliği olmadığı için yaklaşık 15 bin sentetik müşteri oluşturdum ve 100 bin uçuş kaydı üzerinde bu müşterilere seyahat geçmişleri atadım. Ayrıca seyahat tarihi, ay, mevsim ve rota gibi yeni özellikler ürettim.
+
+Daha sonra her kullanıcı için bir profil oluşturdum. Bu profilde toplam seyahat sayısı, ortalama fiyat, tercih edilen sınıf, rota, mevsim ve aktarma tercihi gibi bilgiler bulunuyor.
+
+İlk aşamada kullanıcı segmentasyonu yaptım. `total_trips` ve `avg_price` özelliklerini StandardScaler ile ölçekleyip K-Means kullandım. Elbow Method ve Silhouette Score sonuçlarına göre k=3 seçildi. Segmentler:
+- Budget Travelers
+- Frequent Travelers
+- High Spenders
+
+olarak yorumlandı.
+
+İkinci aşamada karşılaştırma yapabilmek için rule-based bir baseline öneri sistemi oluşturdum. Burada rota önerisi, uçuş önerisi ve kampanya önerisi bulunuyor. Uçuş önerisinde fiyat, sınıf, aktarma ve süre belirli ağırlıklarla puanlanıyor ve kullanıcıya Top-3 uçuş sunuluyor.
+
+Şu anda asıl öğrenen modele geçme aşamasındayım. Burada önemli karar, modelin neyi öğrenmesi gerektiğiydi. Rota önerisi ile uçuş önerisinin aslında iki farklı problem olduğuna karar verdik.
+
+Rota önerisinde amaç:
+“Bu kullanıcının bir sonraki seyahat edeceği rota hangisi olabilir?”
+
+Bu nedenle ana supervised modelin hedefini `next_route` olarak belirlemeyi düşünüyorum. Bu problem çok sınıflı bir classification problemi olacak.
+
+Genel yapı:
+
+Kullanıcının geçmiş davranışları → model → bir sonraki rota olasılıkları
+
+Model tek bir rota vermek yerine `predict_proba()` ile olasılık üretecek ve en yüksek olasılıklı Top-3 rota kullanıcıya önerilecek.
+
+Uçuş önerisi ise rota belirlendikten sonra ayrı çalışacak. Seçilen rotadaki uçuşlar; kullanıcının class, fiyat ve aktarma eğilimlerine göre sıralanacak.
+
+Model eğitiminden önce şu kararları netleştirmem gerekiyor:
+1. `next_route` tahmininde kullanılacak feature'lar hangileri olmalı?
+2. Her kullanıcının kronolojik seyahat geçmişinden eğitim örnekleri nasıl oluşturulmalı?
+3. Sentetik kullanıcı geçmişinde öğrenilebilir yeterli davranış örüntüsü var mı?
+4. Train/test ayrımı kronolojik olarak nasıl yapılmalı?
+5. İlk supervised classification modeli hangisi olmalı?
+6. Başarı sadece Accuracy ile değil, Top-3 Accuracy / Hit Rate gibi öneri sistemi metrikleriyle nasıl değerlendirilmelidir?
+
+Özellikle şu konuda görüşünüzü almak istiyorum: Kullanıcının bir sonraki rotasını tahmin eden supervised bir model, projenin kişiselleştirilmiş rota önerisi hedefi açısından uygun mudur ve modelin feature setinde hangi geçmiş davranışların bulunmasını önerirsiniz?

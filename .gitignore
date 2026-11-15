@@ -1,0 +1,5 @@
+﻿data/
+notebooks/*.csv
+Bitirme/.venv/
+**/__pycache__/
+*.py[cod]
