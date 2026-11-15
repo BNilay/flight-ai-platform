@@ -3,3 +3,8 @@ notebooks/*.csv
 Bitirme/.venv/
 **/__pycache__/
 *.py[cod]
+
+**/.ipynb_checkpoints/
+Bitirme/B231210376/
+notebooks/flight_booking_analysis.ipynb
+reports/FlightAI_Gunluk_Calisma_Rehberi.pdf
