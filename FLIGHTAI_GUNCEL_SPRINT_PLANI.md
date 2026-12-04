@@ -18,8 +18,8 @@ Bu plan tamamlanan veri hazırlığı ve ilk ML deneylerini tekrar yaptırmaz. B
 - Müşteri simülasyonu: **15.000 müşteri, 107.673 arama ve 91.685 satın alma**.
 - Random Forest, Apriori, içerik tabanlı sıralama ve K-Means için ilk deneyler ve raporlar mevcut. Sonuçlar sentetik veriye özgüdür.
 - Rota baseline'ı ve içerik tabanlı sıralama için Python bileşenleri mevcut. Backend entegrasyonları henüz yok.
-- ASP.NET Core solution ve React uygulaması henüz oluşturulmadı.
-- Yerelde henüz Git'e eklenmemiş çalışmalar bulunuyor; ilk sprintte kayıp riski ve sürümleme durumu kontrol edilecek.
+- ASP.NET Core solution ve ilk sağlık kontrolü oluşturuldu; kullanıcı kararıyla PostgreSQL'e geçildi, yerel bağlantı doğrulandı ve ilk migration uygulandı. React uygulaması henüz oluşturulmadı.
+- Sprint 1 değişiklikleri yerelde henüz commit edilmedi. Çalışmaya başlarken Git çalışma alanı temizdi.
 
 ## Hedef mimari
 
@@ -32,20 +32,24 @@ FlightAI.Business     İş kuralları, arama ve öneri servisleri
     ↓
 FlightAI.DataAccess   EF Core ve veri erişimi
     ↓
-SQLite                Tek uygulama örneği için kalıcı depolama
+PostgreSQL            Kalıcı ilişkisel veritabanı
 
 FlightAI.Entities     Katmanların kullandığı temel modeller
 Python ML             Deneyler ve sıralama için referans davranış
 ```
 
-Uygulama internetten erişilebilir olacaktır. Yayın sağlayıcısı ve kimlik doğrulama tekniği henüz seçilmedi. İlk aday, Python'daki ağırlıklı sıralama mantığını C# içinde uygulamak ve referans örneklerle eşdeğerliğini doğrulamaktır; sonuç uygun değilse entegrasyon kararı yeniden değerlendirilir.
+Uygulama internetten erişilebilir olacaktır. Yayın sağlayıcısı henüz seçilmedi. Kayıt ve giriş için ASP.NET Core Identity ve çerez tabanlı oturum seçildi; uygulama Sprint 4'te geliştirilecektir. React ve API adreslerine uygun çerez ve istek güvenliği, HTTPS ve sunucu tarafı yetkilendirme uygulama sırasında doğrulanacaktır. İlk aday, Python'daki ağırlıklı sıralama mantığını C# içinde uygulamak ve referans örneklerle eşdeğerliğini doğrulamaktır; sonuç uygun değilse entegrasyon kararı yeniden değerlendirilir.
+
+Yayın ortamı seçimi kullanıcı kararıyla uygulama hazır olana kadar ertelendi; geliştirme ve denemeler şimdilik yerelde yapılacak. İnternetten erişim hedefi ve yayın öncesi kalıcılık, yedekleme ve geri yükleme doğrulaması geçerliliğini korur.
+
+Veritabanı seçimi kullanıcı kararıyla SQLite'tan PostgreSQL'e değiştirildi. Yerel PostgreSQL bağlantısı doğrulandı; yayın ortamında kalıcılık ayrıca doğrulanmalıdır.
 
 ## Genel görünüm
 
 | Sprint | Odak | Gösterilebilir çıktı |
 |---|---|---|
 | 1 | Mimari kararlar ve küçük teknik denemeler | Çalışan katmanlı API iskeleti ve kritik kararlar |
-| 2 | Veri modeli ve aktarım | Örnek veriyle doğrulanmış SQLite şeması |
+| 2 | Veri modeli ve aktarım | Örnek veriyle doğrulanmış PostgreSQL şeması |
 | 3 | Demo takvim ve uçuş arama | Rota ve tarihe göre çalışan arama API'si |
 | 4 | Kullanıcı ve rezervasyon | Kayıt/giriş ve simülasyon rezervasyonu API'si |
 | 5 | Öneri entegrasyonu | API üzerinden çalışan rota önerisi ve uçuş sıralaması |
@@ -56,30 +60,31 @@ Uygulama internetten erişilebilir olacaktır. Yayın sağlayıcısı ve kimlik 
 
 **Amaç:** Sonraki geliştirmeleri etkileyecek riskleri erken belirlemek ve dört katmanlı .NET iskeletini çalıştırmak.
 
-- [ ] Git durumunu incele; yerel notebook, rapor ve Python bileşenlerinin sürümleme ihtiyacını belirle. Kullanıcının değişikliklerini koru.
-- [ ] Teklif, tarihli uçuş ve rezervasyon kavramları için ilk kararları yaz. `days_left` değerinin arama tarihi, kalkış tarihi ve fiyatla ilişkisini örneklerle belirle.
-- [ ] Veri setinin para birimini ve demo uçuş saatlerinin nasıl yorumlanacağını kaynaktan doğrula; belirsiz kalan kararları kaydet.
-- [ ] `FlightAI.sln` ve API, Business, DataAccess, Entities projelerini oluştur; uygun proje referanslarını ve DI yapısını kur.
-- [ ] EF Core/SQLite bağlantısını ve API sağlık kontrolünü çalıştır.
-- [ ] Python ile C# sıralamasını birkaç sabit örnekte karşılaştır: boş, tek ve çok aday; eşit puan; geçmişsiz kullanıcı.
-- [ ] Yayın sağlayıcısı seçeneklerinde HTTPS, kalıcı SQLite dosyası, yeniden başlatma ve yedekleme koşullarını araştır. Yayın yapmadan önce kalıcılığı küçük bir örnekle doğrula.
-- [ ] Gerçek kayıt/giriş için React dağıtımına uygun kimlik yaklaşımını belirle.
+- [x] Git durumunu incele; yerel notebook, rapor ve Python bileşenlerinin sürümleme ihtiyacını belirle. Kullanıcının değişikliklerini koru.
+- [x] Teklif, tarihli uçuş ve rezervasyon kavramları için ilk kararları yaz. `days_left` değerinin arama tarihi, kalkış tarihi ve fiyatla ilişkisini örneklerle belirle. Bkz. `reports/sprint1_teklif_ucus_rezervasyon_kararlari.md`.
+- [x] Veri setinin para birimini ve demo uçuş saatlerinin nasıl yorumlanacağını araştır; belirsiz kalan noktaları ve kabul edilen INR/kategorik saat gösterimini kaydet. Yerel CSV para birimini belirtmediğinden INR varsayımı kaynak kökeni kesinleşene kadar açıktır. Bkz. `reports/sprint1_teklif_ucus_rezervasyon_kararlari.md`.
+- [x] `FlightAI.sln` ve API, Business, DataAccess, Entities projelerini oluştur; uygun proje referanslarını ve DI yapısını kur.
+- [x] EF Core/SQLite bağlantısını ve API sağlık kontrolünü çalıştır.
+- [x] Python ile C# sıralamasını birkaç sabit örnekte karşılaştır: boş, tek ve çok aday; eşit puan; geçmişsiz kullanıcı. Sonuçlar `reports/sprint1_siralama_teknik_deneme.md` içinde.
+- [ ] PostgreSQL için yayın sağlayıcısı seçeneklerinde HTTPS, kalıcı depolama, yeniden başlatma ve yedekleme koşullarını araştır. Önceki SQLite araştırması yeni seçime göre güncellenecek; sağlayıcı seçimi ve kalıcılık doğrulaması yayın aşamasına ertelendi.
+- [x] Gerçek kayıt/giriş için React dağıtımına uygun kimlik yaklaşımını belirle: ASP.NET Core Identity ve çerez tabanlı oturum. Dağıtım adresleri ve ilgili güvenlik ayarları uygulama ve yayın aşamalarında doğrulanacak.
 
-**Tamamlanma:** Solution derlenir; API ve SQLite bağlantısı gösterilir; takvim/fiyat, kimlik ve entegrasyon kararları veya çözülemeyen noktalar belgelenir; kalıcı yayın depolaması için uygulanabilir yol belirlenir.
+**Tamamlanma:** Solution derlenir; API ve seçilen veritabanı bağlantısı gösterilir; takvim/fiyat, kimlik ve entegrasyon kararları veya çözülemeyen noktalar belgelenir; kalıcı yayın depolaması için uygulanabilir yol belirlenir. PostgreSQL bağlantı doğrulaması ve yayın depolaması açık kalmıştır.
 
 ## Sprint 2 — Veri modeli ve aktarım
 
 **Amaç:** Gerçek kullanıcılar, sentetik geçmiş, teklifler ve demo uçuşları için tutarlı veri zemini kurmak.
 
-- [ ] Uygulama kullanıcısı ile sentetik müşteriyi ayrı modeller olarak tanımla; demo hesap bağlantısını açıkça modelle.
-- [ ] Uçuş teklifi, tarihli demo uçuşu ve rezervasyon modellerini ve ilişkilerini oluştur.
-- [ ] Teklif kimliğini ve orijinal/sentetik kaynak bilgisini koru; gerekli tekillik ve ilişki kurallarını tanımla.
-- [ ] EF Core migration'ını oluştur ve boş veritabanında uygula.
-- [ ] Önce küçük örnek veri için teklif ve gerekli sentetik müşteri geçmişi aktarımını hazırla.
-- [ ] Aktarımı tekrar çalıştır; tekrar kayıt oluşmadığını ve kaynak CSV'lerin değişmediğini doğrula.
-- [ ] Örnek aktarım doğrulandıktan sonra tam teklif aktarımını, sayımları ve sorgu indekslerini kontrol et.
+- [x] Uygulama kullanıcısı ile sentetik müşteriyi ayrı modeller olarak tanımla; demo hesap bağlantısını açıkça modelle. Yeni kullanıcıya otomatik sentetik geçmiş atanmaz. Kullanıcının kendi simülasyon rezervasyonları ayrı olarak modellenecek.
+- [x] Uçuş teklifi, tarihli demo uçuşu ve rezervasyon modellerini ve ilişkilerini oluştur. Rezervasyon durumu, onay ve süre kurallarının çalışan iş mantığı Sprint 4'te uygulanacak.
+- [x] Teklif kimliğini ve orijinal/sentetik kaynak bilgisini koru; gerekli tekillik ve ilişki kurallarını tanımla. Kaynak CSV'de 400.153 teklif kimliğinin tamamı dolu ve benzersiz; veritabanı kısıtları migration aşamasında doğrulanacak.
+- [x] EF Core migration'ını oluştur ve boş PostgreSQL veritabanında uygula.
+- [x] Önce küçük örnek veri için teklif ve gerekli sentetik müşteri geçmişi aktarımını hazırla. Üç müşteri, 19 teklif ve 20 satın alma aktarıldı; aktarılan alanlar kaynakla karşılaştırıldı.
+- [x] Aktarımı tekrar çalıştır; tekrar kayıt oluşmadığını ve kaynak CSV'lerin değişmediğini doğrula. Örnek aktarım tekrarında yeni kayıt oluşmadı ve üç kaynak CSV'nin SHA-256 özeti aktarım öncesi ve sonrasında aynı kaldı.
+- [x] Örnek aktarım doğrulandıktan sonra tam teklif aktarımını, sayımları ve sorgu indekslerini kontrol et. PostgreSQL'de 400.153 teklifin tamamı kaynak alanlarıyla eşleşti; tekrar çalıştırma yeni kayıt eklemedi ve rota/gün farkı indeksinin varlığı doğrulandı. Gerçek sorgu performansı Sprint 3'te ölçülecek.
+- [ ] **5 Aralık 2026 için planlanan ek görev:** Sprint 3'e geçmeden önce sentetik müşteri ve satın alma alanlarını kullanıcıyla gözden geçir; onaylanan alanlarla 15.000 müşterinin ve 91.685 satın almanın tamamını aktar. Sayıları, müşteri–satın alma–teklif ilişkilerini, tekrar çalıştırmayı ve kaynak CSV özetlerinin değişmediğini doğrula. Simülasyon aramalarının aktarımı bu kararın kapsamı dışındadır; kullanımı ayrıca değerlendirilecek.
 
-**Tamamlanma:** Şema ve örnek aktarım çalışır; temel ilişkiler ve tekrar çalıştırma kontrolü geçer. Tam veri aktarımı tamamlanmamışsa engel ve kalan iş sprint değerlendirmesinde görünür olur.
+**Tamamlanma:** Şema ve örnek aktarım çalışır; temel ilişkiler ve tekrar çalıştırma kontrolü geçer. Kullanıcı kararıyla eklenen tam sentetik müşteri ve satın alma aktarımı ile doğrulamaları tamamlandığında Sprint 2 kapatılır.
 
 ## Sprint 3 — Demo takvim ve uçuş arama
 
@@ -101,6 +106,7 @@ Uygulama internetten erişilebilir olacaktır. Yayın sağlayıcısı ve kimlik 
 - [ ] Seçilen kimlik yaklaşımıyla kullanıcı kayıt ve giriş endpoint'lerini geliştir; parola güvenli saklansın.
 - [ ] Yeni kullanıcıların geçmişsiz başlamasını ve demo hesapların belirlenmiş sentetik geçmişe bağlanmasını sağla.
 - [ ] Uygun demo uçuşu için rezervasyon oluştur ve kullanıcıya ait rezervasyonları listele.
+- [ ] İki adımlı akışta seçilen uçuş ve gösterilen fiyat için bekleyen rezervasyonu veritabanına kaydet; kullanıcı 10 dakika içinde onaylarsa kaydedilen fiyatla simülasyon rezervasyonunu tamamla. Süresi dolan kayıt onaylanamaz.
 - [ ] Rezervasyonda uçuş ve fiyatın o andaki anlık görüntüsünü sakla.
 - [ ] Kullanıcının başka bir kullanıcının rezervasyonunu göremediğini doğrula.
 - [ ] Geçersiz uçuş, giriş ve rezervasyon istekleri için hata davranışını test et.
@@ -141,7 +147,7 @@ Uygulama internetten erişilebilir olacaktır. Yayın sağlayıcısı ve kimlik 
 **Amaç:** Uygulamayı internette erişilebilir, verisi kalıcı ve sunulabilir hale getirmek.
 
 - [ ] Sprint 1'de seçilen yayın ortamına API ve React'i dağıt; HTTPS, CORS ve gizli yapılandırmayı kontrol et.
-- [ ] SQLite dosyasının yeniden başlatma ve yeniden dağıtım sonrasında korunduğunu doğrula; yedek ve geri yükleme denemesi yap.
+- [ ] PostgreSQL verilerinin yeniden başlatma ve yeniden dağıtım sonrasında korunduğunu doğrula; yedek ve geri yükleme denemesi yap.
 - [ ] Yetki, arama, rezervasyon ve öneri akışlarını uçtan uca test et; kritik hataları düzelt.
 - [ ] Kaynak verilerin başka bir ortamda nasıl hazırlanacağını ve demo hesapların nasıl kurulacağını belgele.
 - [ ] Dört ML yöntemini, baseline karşılaştırmalarını ve sentetik veri sınırlamalarını bitirme raporunda açıkla.

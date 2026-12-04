@@ -1,0 +1,62 @@
+using FlightAI.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlightAI.DataAccess;
+
+public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> options) : DbContext(options)
+{
+    public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
+    public DbSet<SyntheticCustomer> SyntheticCustomers => Set<SyntheticCustomer>();
+    public DbSet<DemoCustomerLink> DemoCustomerLinks => Set<DemoCustomerLink>();
+    public DbSet<FlightOffer> FlightOffers => Set<FlightOffer>();
+    public DbSet<DemoFlight> DemoFlights => Set<DemoFlight>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<SyntheticPurchase> SyntheticPurchases => Set<SyntheticPurchase>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SyntheticPurchase>(purchase =>
+        {
+            purchase.HasKey(x => x.Id);
+            purchase.Property(x => x.Id).ValueGeneratedNever();
+            purchase.HasOne(x => x.SyntheticCustomer).WithMany()
+                .HasForeignKey(x => x.SyntheticCustomerId).OnDelete(DeleteBehavior.Restrict);
+            purchase.HasOne(x => x.FlightOffer).WithMany()
+                .HasForeignKey(x => x.FlightOfferId).OnDelete(DeleteBehavior.Restrict);
+            purchase.HasIndex(x => new { x.SyntheticCustomerId, x.PurchaseDate });
+        });
+        modelBuilder.Entity<FlightOffer>(offer =>
+        {
+            // Keep the identifier assigned by the source rather than generating one.
+            offer.HasKey(x => x.Id);
+            offer.Property(x => x.Id).ValueGeneratedNever();
+            offer.HasIndex(x => new { x.OriginCity, x.DestinationCity, x.DaysLeft });
+            offer.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_FlightOffers_Id_NotEmpty", "length(trim(\"Id\")) > 0");
+                table.HasCheckConstraint("CK_FlightOffers_DataSource", "\"DataSource\" IN ('original', 'synthetic')");
+            });
+        });
+        modelBuilder.Entity<Reservation>(reservation =>
+        {
+            reservation.HasOne(x => x.ApplicationUser).WithMany()
+                .HasForeignKey(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Restrict);
+            reservation.HasOne(x => x.DemoFlight).WithMany()
+                .HasForeignKey(x => x.DemoFlightId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<DemoFlight>(flight =>
+        {
+            flight.HasIndex(x => new { x.FlightOfferId, x.DepartureDate }).IsUnique();
+            flight.HasOne(x => x.FlightOffer).WithMany()
+                .HasForeignKey(x => x.FlightOfferId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<DemoCustomerLink>(link =>
+        {
+            link.HasKey(x => x.ApplicationUserId);
+            link.HasOne(x => x.ApplicationUser).WithOne(x => x.DemoCustomerLink)
+                .HasForeignKey<DemoCustomerLink>(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Cascade);
+            link.HasOne(x => x.SyntheticCustomer).WithMany(x => x.DemoCustomerLinks)
+                .HasForeignKey(x => x.SyntheticCustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}

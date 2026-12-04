@@ -1,0 +1,36 @@
+namespace FlightAI.Entities;
+
+public enum ReservationStatus
+{
+    Pending,
+    Confirmed,
+    Expired
+}
+
+// A simulated reservation; it does not represent a real ticket or payment.
+public sealed class Reservation
+{
+    public long Id { get; set; }
+    public required string ApplicationUserId { get; set; }
+    public ApplicationUser ApplicationUser { get; set; } = null!;
+    public long DemoFlightId { get; set; }
+    public DemoFlight DemoFlight { get; set; } = null!;
+    public ReservationStatus Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? ConfirmedAt { get; set; }
+
+    // Snapshot of what was shown when the pending reservation was created.
+    public decimal Price { get; set; }
+    public required string Currency { get; set; }
+    public required string Airline { get; set; }
+    public required string FlightCode { get; set; }
+    public required string OriginCity { get; set; }
+    public required string DestinationCity { get; set; }
+    public DateOnly DepartureDate { get; set; }
+    public required string DepartureCategory { get; set; }
+    public required string ArrivalCategory { get; set; }
+    public required string CabinClass { get; set; }
+    public required string Stops { get; set; }
+    public double DurationHours { get; set; }
+}

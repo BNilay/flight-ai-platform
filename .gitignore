@@ -8,3 +8,8 @@ Bitirme/.venv/
 Bitirme/B231210376/
 notebooks/flight_booking_analysis.ipynb
 reports/FlightAI_Gunluk_Calisma_Rehberi.pdf
+**/bin/
+**/obj/
+backend/**/*.db
+backend/**/*.db-shm
+backend/**/*.db-wal
