@@ -1,20 +1,46 @@
 using FlightAI.DataAccess;
 using FlightAI.API;
 using Microsoft.EntityFrameworkCore;
+using FlightAI.Entities;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("FlightAI")
     ?? throw new InvalidOperationException("FlightAI connection string is missing.");
 builder.Services.AddDbContext<FlightAiDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.AllowedForNewUsers = true;
+}).AddEntityFrameworkStores<FlightAiDbContext>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = 401; return Task.CompletedTask; };
+    options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = 403; return Task.CompletedTask; };
+});
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddAuthorization();
 builder.Services.AddSingleton<DemoCalendarState>();
 builder.Services.AddHostedService<DemoCalendarWorker>();
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddSwaggerGen();
+    builder.Services.AddSwaggerGen(options =>
+        options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "FlightAI.API.xml")));
 }
 
 var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -34,6 +60,8 @@ app.MapGet("/health", async (FlightAiDbContext db, CancellationToken cancellatio
         return Results.Json(new { status = "unhealthy", database = "unavailable" }, statusCode: 503);
     }
 });
+app.MapAuthEndpoints();
+app.MapReservationEndpoints();
 app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly? date, string? sort, int? page,
     FlightAiDbContext db, DemoCalendarState calendar, CancellationToken cancellationToken) =>
 {

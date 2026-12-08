@@ -9,6 +9,8 @@ dotnet run --project backend/FlightAI.API
 
 In the Development environment, open `http://localhost:5224/swagger` to explore and try the API. For `GET /api/flights`, enter `origin`, `destination`, and a `date` between tomorrow and 49 days ahead (Istanbul time). Optional `sort` values are `price` and `duration`; `page` starts at 1. The Swagger interface and OpenAPI document are disabled outside Development.
 
+Apply migrations before testing authentication: `dotnet ef database update --project backend/FlightAI.DataAccess --startup-project backend/FlightAI.API`. In Swagger, call `GET /api/auth/csrf`, copy its token to the `X-CSRF-TOKEN` header of register or login, and keep the same browser session. After login, obtain a fresh token before calling logout. `GET /api/auth/me` returns the signed-in user. Registration requires first name, last name, telephone, unique email, and a password of at least eight characters containing uppercase, lowercase and a digit; email and phone confirmation are not implemented. Do not use real passwords for local tests. Cookie deployment, cross-origin policy, HTTPS and persistent data-protection keys must be configured for the eventual hosting setup.
+
 The application uses PostgreSQL. Create a local database named `flightai` and configure a complete connection string securely for development, for example through .NET user secrets (do not commit passwords):
 
 ```sh

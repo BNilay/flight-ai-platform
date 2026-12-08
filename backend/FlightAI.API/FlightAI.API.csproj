@@ -18,6 +18,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
     <UserSecretsId>bf00d2d2-2774-44c9-a682-576f432ab914</UserSecretsId>
   </PropertyGroup>
 

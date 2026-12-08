@@ -1,9 +1,10 @@
 using FlightAI.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace FlightAI.DataAccess;
 
-public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> options) : DbContext(options)
+public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
     public DbSet<SyntheticCustomer> SyntheticCustomers => Set<SyntheticCustomer>();
@@ -15,6 +16,14 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ApplicationUser>(user =>
+        {
+            user.ToTable("ApplicationUsers");
+            user.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
+            user.Property(x => x.LastName).HasMaxLength(100).IsRequired();
+            user.HasIndex(x => x.NormalizedEmail).IsUnique();
+        });
         modelBuilder.Entity<SyntheticPurchase>(purchase =>
         {
             purchase.HasKey(x => x.Id);
