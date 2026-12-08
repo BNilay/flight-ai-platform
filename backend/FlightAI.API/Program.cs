@@ -8,8 +8,18 @@ var connectionString = builder.Configuration.GetConnectionString("FlightAI")
 builder.Services.AddDbContext<FlightAiDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<DemoCalendarState>();
 builder.Services.AddHostedService<DemoCalendarWorker>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen();
+}
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.MapGet("/health", async (FlightAiDbContext db, CancellationToken cancellationToken) =>
 {
     try

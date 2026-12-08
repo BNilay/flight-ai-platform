@@ -7,6 +7,8 @@ dotnet build FlightAI.sln
 dotnet run --project backend/FlightAI.API
 ```
 
+In the Development environment, open `http://localhost:5224/swagger` to explore and try the API. For `GET /api/flights`, enter `origin`, `destination`, and a `date` between tomorrow and 49 days ahead (Istanbul time). Optional `sort` values are `price` and `duration`; `page` starts at 1. The Swagger interface and OpenAPI document are disabled outside Development.
+
 The application uses PostgreSQL. Create a local database named `flightai` and configure a complete connection string securely for development, for example through .NET user secrets (do not commit passwords):
 
 ```sh
