@@ -19,7 +19,7 @@ Bu plan tamamlanan veri hazırlığı ve ilk ML deneylerini tekrar yaptırmaz. B
 - Random Forest, Apriori, içerik tabanlı sıralama ve K-Means için ilk deneyler ve raporlar mevcut. Sonuçlar sentetik veriye özgüdür.
 - Rota baseline'ı ve içerik tabanlı sıralama için Python bileşenleri mevcut. Backend entegrasyonları henüz yok.
 - ASP.NET Core solution ve ilk sağlık kontrolü oluşturuldu; kullanıcı kararıyla PostgreSQL'e geçildi, yerel bağlantı doğrulandı ve ilk migration uygulandı. React uygulaması henüz oluşturulmadı.
-- Sprint 1 değişiklikleri yerelde henüz commit edilmedi. Çalışmaya başlarken Git çalışma alanı temizdi.
+- Sprint 1 ve ilk veri aktarımı çalışmaları commit edildi; tam sentetik geçmiş aktarımı doğrulandı.
 
 ## Hedef mimari
 
@@ -82,7 +82,7 @@ Veritabanı seçimi kullanıcı kararıyla SQLite'tan PostgreSQL'e değiştirild
 - [x] Önce küçük örnek veri için teklif ve gerekli sentetik müşteri geçmişi aktarımını hazırla. Üç müşteri, 19 teklif ve 20 satın alma aktarıldı; aktarılan alanlar kaynakla karşılaştırıldı.
 - [x] Aktarımı tekrar çalıştır; tekrar kayıt oluşmadığını ve kaynak CSV'lerin değişmediğini doğrula. Örnek aktarım tekrarında yeni kayıt oluşmadı ve üç kaynak CSV'nin SHA-256 özeti aktarım öncesi ve sonrasında aynı kaldı.
 - [x] Örnek aktarım doğrulandıktan sonra tam teklif aktarımını, sayımları ve sorgu indekslerini kontrol et. PostgreSQL'de 400.153 teklifin tamamı kaynak alanlarıyla eşleşti; tekrar çalıştırma yeni kayıt eklemedi ve rota/gün farkı indeksinin varlığı doğrulandı. Gerçek sorgu performansı Sprint 3'te ölçülecek.
-- [ ] **5 Aralık 2026 için planlanan ek görev:** Sprint 3'e geçmeden önce sentetik müşteri ve satın alma alanlarını kullanıcıyla gözden geçir; onaylanan alanlarla 15.000 müşterinin ve 91.685 satın almanın tamamını aktar. Sayıları, müşteri–satın alma–teklif ilişkilerini, tekrar çalıştırmayı ve kaynak CSV özetlerinin değişmediğini doğrula. Simülasyon aramalarının aktarımı bu kararın kapsamı dışındadır; kullanımı ayrıca değerlendirilecek.
+- [x] Sentetik müşteri ve satın alma alanlarını kullanıcıyla gözden geçir; onaylanan alanlarla 15.000 müşterinin ve 91.685 satın almanın tamamını aktar. Sayılar, müşteri–satın alma–teklif ilişkileri, tekrar çalıştırma ve üç kaynak CSV özeti doğrulandı. Simülasyon aramalarının aktarımı kapsam dışındadır; kullanımı ayrıca değerlendirilecek.
 
 **Tamamlanma:** Şema ve örnek aktarım çalışır; temel ilişkiler ve tekrar çalıştırma kontrolü geçer. Kullanıcı kararıyla eklenen tam sentetik müşteri ve satın alma aktarımı ile doğrulamaları tamamlandığında Sprint 2 kapatılır.
 
@@ -90,12 +90,12 @@ Veritabanı seçimi kullanıcı kararıyla SQLite'tan PostgreSQL'e değiştirild
 
 **Amaç:** Kullanıcının seçtiği rota ve tarihe uygun demo uçuşları sunmak.
 
-- [ ] Sprint 1'de kararlaştırılan `days_left`, saat dilimi, tarih ve fiyat kurallarına göre yaklaşık 30 günlük demo takvimi oluştur.
-- [ ] Takvim üretiminin tekrar çalıştırılma ve tarih yenileme davranışını tanımla.
-- [ ] Kalkış, varış ve tarih filtrelerini içeren arama servisi ve controller'ı geliştir.
-- [ ] Fiyat ve süreye göre sıralama, sayfalama ve geçersiz istek kontrolleri ekle.
-- [ ] Sıfır, tek ve çok adaylı sonuçları; tarih ve rota sınırlarını doğrula.
-- [ ] Swagger veya basit bir istemciyle arama akışını göster.
+- [x] `days_left`, İstanbul tarihi ve teklifin kendi fiyatı kurallarına göre takvim oluştur. Kullanıcı kararıyla yaklaşık 30 gün yerine yarından başlayan 49 gün seçildi; kaynak 1–49 gün içeriyor.
+- [x] Tekrar çalıştırmada mükerrer kayıt oluşmamasını sağla; açılışta ve gün değişiminde takvimi yenile, eski kayıtları koru. Ertesi gün üretimi geri alınan denemeyle doğrulandı; gerçek gece geçişi gözlemlenmedi.
+- [x] Kalkış, varış ve tarih filtreli arama API'sini geliştir (minimal API uç noktası).
+- [x] Fiyat ve süreye göre sıralama, 20 sonuçluk sayfalama ve geçersiz istek kontrolleri ekle.
+- [x] Sıfır, tek ve çok adaylı sonuçları; tarih ve rota sınırlarını doğrula. Tek aday örneği Mumbai–Guwahati, 9 Aralık 2026 için doğrulandı.
+- [x] Arama akışını Chrome üzerinden JSON yanıtıyla göster; Swagger veya görsel arayüz henüz yok.
 
 **Tamamlanma:** API yalnızca istenen rota ve tarihe uygun demo adayları döndürür; boş sonuç ve hatalı istekler anlaşılırdır; takvim varsayımları belgelenir.
 

@@ -13,3 +13,4 @@ reports/FlightAI_Gunluk_Calisma_Rehberi.pdf
 backend/**/*.db
 backend/**/*.db-shm
 backend/**/*.db-wal
+.tmp/
