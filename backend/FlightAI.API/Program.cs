@@ -3,11 +3,14 @@ using FlightAI.API;
 using Microsoft.EntityFrameworkCore;
 using FlightAI.Entities;
 using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
+using FlightAI.Business;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("FlightAI")
     ?? throw new InvalidOperationException("FlightAI connection string is missing.");
 builder.Services.AddDbContext<FlightAiDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<RankingProfileService>();
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -61,9 +64,11 @@ app.MapGet("/health", async (FlightAiDbContext db, CancellationToken cancellatio
     }
 });
 app.MapAuthEndpoints();
+app.MapRankingProfileEndpoints();
 app.MapReservationEndpoints();
 app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly? date, string? sort, int? page,
-    FlightAiDbContext db, DemoCalendarState calendar, CancellationToken cancellationToken) =>
+    FlightAiDbContext db, DemoCalendarState calendar, HttpContext context, RankingProfileService profiles,
+    CancellationToken cancellationToken) =>
 {
     var errors = new Dictionary<string, string[]>();
     if (string.IsNullOrWhiteSpace(origin)) errors["origin"] = ["Kalkış şehri zorunludur."];
@@ -78,9 +83,12 @@ app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly?
     var sortBy = sort ?? "price";
     var pageNumber = page ?? 1;
     const int pageSize = 20;
-    if (sortBy is not ("price" or "duration")) errors["sort"] = ["Sıralama price veya duration olmalıdır."];
+    if (sortBy is not ("price" or "duration" or "personalized")) errors["sort"] = ["Sıralama price, duration veya personalized olmalıdır."];
     if (pageNumber < 1 || pageNumber > 100000) errors["page"] = ["Sayfa numarası 1 ile 100000 arasında olmalıdır."];
     if (errors.Count > 0) return Results.ValidationProblem(errors);
+    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (sortBy == "personalized" && (context.User.Identity?.IsAuthenticated != true || userId is null))
+        return Results.Unauthorized();
     if (!calendar.IsReady(today)) return Results.Json(new { error = "Uçuş takvimi hazırlanıyor, lütfen tekrar deneyin." }, statusCode: 503);
     var from = origin!.Trim();
     var to = destination!.Trim();
@@ -88,6 +96,33 @@ app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly?
     var query = db.DemoFlights.AsNoTracking()
         .Where(f => f.DepartureDate == date && f.FlightOffer.DaysLeft == daysLeft &&
             f.FlightOffer.OriginCity == from && f.FlightOffer.DestinationCity == to);
+    if (sortBy == "personalized")
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var candidates = await query.Select(f => new
+        {
+            id = f.Id, offerId = f.FlightOfferId, date = f.DepartureDate,
+            origin = f.FlightOffer.OriginCity, destination = f.FlightOffer.DestinationCity,
+            airline = f.FlightOffer.Airline, flightCode = f.FlightOffer.FlightCode,
+            departure = f.FlightOffer.DepartureCategory, arrival = f.FlightOffer.ArrivalCategory,
+            durationHours = f.FlightOffer.DurationHours, cabinClass = f.FlightOffer.CabinClass,
+            stops = f.FlightOffer.Stops, price = f.FlightOffer.Price
+        }).ToListAsync(cancellationToken);
+        var profile = await profiles.BuildAsync(userId!, today, cancellationToken);
+        var ranked = FlightRanker.Rank(candidates.Select(f => new FlightCandidate(f.offerId, (double)f.price,
+            f.durationHours, f.cabinClass, f.airline)).ToArray(), profile);
+        var byId = candidates.ToDictionary(f => f.offerId, StringComparer.Ordinal);
+        var selected = ranked.Skip((pageNumber - 1) * pageSize).Take(pageSize).Select(r =>
+        {
+            var f = byId[r.OfferId];
+            return new { f.id, f.offerId, f.date, f.origin, f.destination, f.airline, f.flightCode,
+                f.departure, f.arrival, f.durationHours, f.cabinClass, f.stops, f.price, rankingScore = r.RankingScore };
+        }).ToArray();
+        return Results.Ok(new { simulation = true, currencyAssumption = "INR", sort = sortBy,
+            ordering = profile.HistoryCount == 0 ? "price_fallback" : "personalized", page = pageNumber,
+            pageSize, total = candidates.Count, totalPages = (candidates.Count + pageSize - 1) / pageSize,
+            count = selected.Length, flights = selected });
+    }
     var total = await query.CountAsync(cancellationToken);
     var ordered = sortBy == "duration"
         ? query.OrderBy(f => f.FlightOffer.DurationHours).ThenBy(f => f.FlightOffer.Price).ThenBy(f => f.FlightOfferId)
