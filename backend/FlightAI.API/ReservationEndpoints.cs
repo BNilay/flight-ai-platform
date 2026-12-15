@@ -16,6 +16,31 @@ public static class ReservationEndpoints
 {
     public static void MapReservationEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/reservations", async (HttpContext context, FlightAiDbContext db,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null) return Results.Unauthorized();
+            var now = DateTimeOffset.UtcNow;
+            var reservations = await db.Reservations.AsNoTracking()
+                .Where(r => r.ApplicationUserId == userId)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Select(r => new
+                {
+                    r.Id,
+                    status = r.Status == ReservationStatus.Confirmed ? "confirmed" :
+                        r.Status == ReservationStatus.Expired || (r.Status == ReservationStatus.Pending && r.ExpiresAt <= now)
+                            ? "expired" : "pending",
+                    r.CreatedAt, r.ExpiresAt, r.ConfirmedAt, r.Price, currencyAssumption = r.Currency,
+                    r.Airline, r.FlightCode, r.OriginCity, r.DestinationCity, r.DepartureDate,
+                    r.DepartureCategory, r.ArrivalCategory, r.CabinClass, r.Stops, r.DurationHours
+                }).ToListAsync(cancellationToken);
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { simulation = true, count = reservations.Count, reservations });
+        }).RequireAuthorization()
+          .WithSummary("Giriş yapan kullanıcının simülasyon rezervasyonlarını listeler")
+          .WithDescription("Süresi dolan bekleyen kayıtlar expired olarak gösterilir; diğer kullanıcıların kayıtları listelenmez.");
+
         app.MapPost("/api/reservations", async (CreateReservationRequest request,
             [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken,
             HttpContext context, IAntiforgery antiforgery, FlightAiDbContext db,
@@ -65,5 +90,40 @@ public static class ReservationEndpoints
         }).RequireAuthorization()
           .WithSummary("Seçilen uçuş için bekleyen simülasyon rezervasyonu oluşturur")
           .WithDescription("Önce GET /api/flights ile arama yapın. Seçilen uçuşun id değerini demoFlightId, price değerini displayedPrice olarak gönderin. Sayılar güncel arama sonucundan alınmalıdır.");
+
+        app.MapPost("/api/reservations/{id:long}/confirm", async (long id,
+            [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken,
+            HttpContext context, IAntiforgery antiforgery, FlightAiDbContext db,
+            CancellationToken cancellationToken) =>
+        {
+            if (!await antiforgery.IsRequestValidAsync(context))
+                return Results.BadRequest(new { error = "Geçersiz güvenlik anahtarı." });
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null) return Results.Unauthorized();
+            if (id <= 0) return Results.BadRequest(new { error = "Geçerli bir rezervasyon numarası girin." });
+
+            // The status, owner and deadline are checked by PostgreSQL in the same update.
+            // clock_timestamp() is evaluated during the update, including after lock waits.
+            var updated = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "Reservations"
+                SET "Status" = {(int)ReservationStatus.Confirmed}, "ConfirmedAt" = clock_timestamp()
+                WHERE "Id" = {id} AND "ApplicationUserId" = {userId}
+                  AND "Status" = {(int)ReservationStatus.Pending}
+                  AND "ExpiresAt" > clock_timestamp()
+                """, cancellationToken);
+            var reservation = await db.Reservations.AsNoTracking()
+                .Where(r => r.Id == id && r.ApplicationUserId == userId)
+                .Select(r => new { r.Id, r.Status, r.ExpiresAt, r.ConfirmedAt, r.Price, r.Currency,
+                    r.FlightCode, r.OriginCity, r.DestinationCity, r.DepartureDate })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (reservation is null) return Results.NotFound(new { error = "Rezervasyon bulunamadı." });
+            if (updated == 0)
+                return Results.Conflict(new { error = "Rezervasyon onaylanamadı: süresi dolmuş veya durumu artık beklemede değil." });
+            return Results.Ok(new { simulation = true, reservation.Id, status = "confirmed", reservation.ConfirmedAt,
+                reservation.Price, currencyAssumption = reservation.Currency, reservation.FlightCode,
+                reservation.OriginCity, reservation.DestinationCity, reservation.DepartureDate });
+        }).RequireAuthorization()
+          .WithSummary("Bekleyen simülasyon rezervasyonunu onaylar")
+          .WithDescription("Yalnızca giriş yapan kullanıcının bekleyen ve süresi dolmamış rezervasyonu onaylanır; kayıtlı fiyat korunur.");
     }
 }

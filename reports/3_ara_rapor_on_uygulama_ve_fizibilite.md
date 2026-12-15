@@ -44,19 +44,35 @@ Python ortamında Random Forest ile rota tahmini, Apriori ile yeni rota önerisi
 
 `GET /api/flights` uç noktası kalkış şehri, varış şehri ve tek uçuş tarihiyle arama yapar. Fiyat varsayılan sıralamadır; süreye göre sıralama da seçilebilir. Sonuçlar 20 kayıtlık sayfalara ayrılır. API çıktısında simülasyon ve INR varsayımı belirtilir; şehir adları şu anda veri kümesindeki yazımla eşleşmelidir.
 
-### 2.5. Henüz tamamlanmamış bileşenler
+### 2.5. Kullanıcı ve oturum ön uygulaması
 
-Kayıt ve giriş işlemleri, rezervasyon iş mantığı, önerilerin API entegrasyonu ve React arayüzü henüz geliştirilmemiştir. Yayın sağlayıcısı seçilmemiş; internet üzerinden erişim, üretim ortamında veri kalıcılığı ve yedekleme henüz doğrulanmamıştır. Dolayısıyla mevcut çalışma uçtan uca tamamlanmış bir uygulama değil, veri zemini ve kritik bileşen denemelerinden oluşan bir ön uygulamadır.
+ASP.NET Core Identity ile kullanıcı kaydı, giriş, çıkış ve oturumdaki kullanıcının bilgilerini gösterme uç noktaları geliştirilmiştir. Kayıtta ad, soyad, telefon, e-posta ve parola alınır; giriş e-posta ve parola ile yapılır. E-posta benzersizdir. Parola en az sekiz karakter, büyük ve küçük harf ile rakam içermelidir. Identity parolayı düz metin yerine rastgele salt kullanarak PBKDF2 ile özetleyip saklar. E-posta ve telefon sahipliği doğrulaması henüz uygulanmamıştır.
+
+Oturum çerezle yönetilir. Durum değiştiren kayıt, giriş ve çıkış istekleri için CSRF güvenlik anahtarı kontrol edilir. Başarısız giriş denemeleri için hesap kilitleme kuralları tanımlanmıştır. Yerel kullanım doğrulanmış olsa da yayın ortamı için HTTPS, çerez, farklı adreslerden erişim ve veri koruma anahtarlarının kalıcılığı ayrıca değerlendirilecektir.
+
+### 2.6. Bekleyen simülasyon rezervasyonu
+
+Giriş yapmış kullanıcı seçtiği demo uçuşu için `POST /api/reservations` üzerinden bekleyen rezervasyon oluşturabilir. İstek, uçuşun arama sonucundaki kimliğini ve gösterilen fiyatı içerir. Sistem kimliği oturumdan alır; CSRF anahtarını, uçuşun güncel takvimde seçilebilirliğini ve gösterilen fiyatın mevcut teklif fiyatıyla eşleşmesini kontrol eder. Uygun kayıtta durum `pending` olarak belirlenir ve oluşturulma zamanından 10 dakika sonrası için son geçerlilik zamanı kaydedilir. Uçuş özellikleri ve fiyat rezervasyonda anlık görüntü olarak saklanır.
+
+Bu kayıt bir simülasyondur; ödeme yapılmaz ve koltuk ayrılmaz. 10 dakikalık sürenin kaydedilmesi uygulanmıştır; rezervasyonu onaylama, süresi dolan kaydın onaylanmasını engelleme ve kullanıcının yalnızca kendi rezervasyonlarını listeleme işlemleri henüz geliştirilmemiştir.
+
+### 2.7. Swagger ve henüz tamamlanmamış bileşenler
+
+Geliştirme ortamında Swagger arayüzü eklenmiştir. Uçuş arama, kullanıcı ve bekleyen rezervasyon uç noktaları bu arayüzden incelenip denenebilir. Rezervasyon isteğinde uçuş aramasındaki `id` değerinin `demoFlightId`, `price` değerinin `displayedPrice` olarak gönderileceği açıklanmıştır. Swagger, React kullanıcı arayüzü yerine geliştirme ve deneme aracıdır.
+
+Rezervasyon onayı ve listeleme, önerilerin API entegrasyonu ve React arayüzü henüz geliştirilmemiştir. Yayın sağlayıcısı seçilmemiş; internet üzerinden erişim, üretim ortamında veri kalıcılığı ve yedekleme henüz doğrulanmamıştır. Dolayısıyla çalışma, tamamlanmış bir uçtan uca uygulama değil, çalışan ön uygulama bileşenlerinden oluşmaktadır.
 
 ## 3. Testler ve değerlendirme sonuçları
 
 | Kontrol veya deney | Gözlenen sonuç | Kapsam ve sınır |
 |---|---|---|
 | PostgreSQL şeması ve bağlantısı | Yerel bağlantı doğrulandı; migration'lar uygulandı. | Yayın ortamı doğrulanmadı. |
-| Teklif aktarımı | 400.153 teklif kaynak alanlarıyla eşleşti; tekrar çalıştırmada yeni kayıt eklenmedi. | Arama sorgularının gerçek performansı henüz ölçülmedi. |
+| Teklif aktarımı | 400.153 teklif kaynak alanlarıyla eşleşti; tekrar çalıştırmada yeni kayıt eklenmedi. | Farklı yükler ve yayın ortamındaki arama performansı ölçülmedi. |
 | Müşteri ve satın alma aktarımı | 15.000 müşteri ve 91.685 satın alma eşleşti; ilişkiler doğrulandı, tekrar çalıştırmada ekleme olmadı. | Yalnızca seçili alanlar aktarıldı; arama kayıtları kapsam dışıdır. |
 | Python–C# sıralama denemesi | Altı sabit senaryoda sıra ve puanlar eşleşti. | Tüm girişler ve hata durumları test edilmedi. |
 | Uçuş arama API'si | İlk ve son geçerli gün, geçersiz tarihler, aynı veya eksik şehir, boş, tek ve çok sonuç, sıralama ve sayfalama kontrol edildi. | 8 Aralık 2026'da yerel veritabanı ve örnek rotalarla doğrulandı. |
+| Kayıt ve oturum | Kayıt, tekrar eden e-posta, zayıf parola, hatalı ve doğru giriş, oturum bilgisi ve çıkış denendi. | Yerel ortamda ve sınırlı senaryolarda doğrulandı. |
+| Bekleyen rezervasyon | Giriş ve CSRF kontrolü, bulunmayan uçuş, değişmiş fiyat ve başarılı oluşturma denendi; 10 dakikalık süre ve uçuş/fiyat bilgileri yanıtta kontrol edildi. | Onay, sürenin dolması ve kullanıcılar arası rezervasyon erişimi henüz test edilemez; ilgili işlevler geliştirilmedi. |
 | İçerik tabanlı sıralama | Sonraki dönemde kişisel yöntemin Top-1 değeri %39,95; en ucuz yöntemin %35,45 oldu. | 13.200 satın almalı, en az dört adaylı oturum; dönem önceki deneylerde görüldü. |
 | Random Forest rota tahmini | 30 günlük yeniden değerlendirmede RF Top-3 %64,20; geçmişe dayalı yöntem %65,89 oldu. | 5.807 açık hedefli müşteri; dönem bağımsız nihai test değildir. |
 | Apriori yeni rota önerisi | Yeni rota hedeflerinde Hit@3 %62,07; aynı şehir popülerlik karşılaştırması %61,78 oldu. | 1.753 yeni rota hedefi; küçük fark üstünlük kanıtı değildir. |
@@ -74,7 +90,7 @@ Random Forest deneyinde basit geçmiş yöntemi daha iyi sonuç verdiği için i
 
 Katmanlı .NET yapısı, PostgreSQL bağlantısı ve tam veri aktarımı yerel ortamda çalışmıştır. Bu sonuç, seçilen veri modeli ve veri erişimi yaklaşımının ön uygulama düzeyinde uygulanabilir olduğunu göstermektedir. Python'daki sıralamanın C# ile sınırlı örneklerde eşleşmesi de entegrasyon için bir yol sunmaktadır.
 
-Bununla birlikte farklı yükler altında sorgu performansı, kimlik doğrulama ve öneri entegrasyonu henüz doğrulanmadığından sistemin bütünü için teknik fizibilite kesinleşmemiştir. Sonraki aşamada adayların önce rota ve tarihe göre filtrelenmesi, ardından yalnızca uygun adayların kişiselleştirilmesi planlanmaktadır.
+Bununla birlikte farklı yükler altında sorgu performansı, rezervasyon onayı ve öneri entegrasyonu henüz doğrulanmadığından sistemin bütünü için teknik fizibilite kesinleşmemiştir. Kimlik doğrulama ve bekleyen rezervasyonun yerel denemeleri, bu işlevlerin ön uygulama düzeyinde çalıştığını göstermiştir. Sonraki aşamada yalnızca rota ve tarihe uygun adayların kişiselleştirilmesi planlanmaktadır.
 
 ### 4.2. Operasyonel fizibilite
 
@@ -117,16 +133,16 @@ Sprint planı sabit tarih ve süreler içermemektedir. Veri ve ilk deneylerin ha
 | Sprint 1 — Mimari kararlar ve teknik denemeler | API iskeleti, yerel bağlantı ve sıralama denemesi yapıldı; yayın depolaması değerlendirmesi ertelendi. | Kritik teknik kararlar ve çalışan temel. |
 | Sprint 2 — Veri modeli ve aktarım | Şema, tam teklif, sentetik müşteri ve satın alma aktarımı doğrulandı. | Tekrarlanabilir ve ilişkileri kontrol edilmiş veri zemini. |
 | Sprint 3 — Demo takvim ve arama | Takvim, arama, sıralama ve sayfalama geliştirildi; temel kontroller yapıldı. | Çalışan arama API'si; gerçek gece geçişi ve farklı yükler sonraki gözlemlere açık. |
-| Sprint 4 — Kullanıcı ve rezervasyon | Planlandı. | Kayıt/giriş ve kullanıcıya özel simülasyon rezervasyonu. |
+| Sprint 4 — Kullanıcı ve rezervasyon | Devam ediyor: kayıt/giriş/çıkış ve bekleyen rezervasyon oluşturma geliştirildi. | Süreye bağlı onay, kullanıcıya özel listeleme ve yetki testleri tamamlanacak. |
 | Sprint 5 — Öneri entegrasyonu | Planlandı. | Rota önerisi ve uygun uçuşların kişiselleştirilmiş sıralaması. |
 | Sprint 6 — React arayüzü | Planlandı. | Arama, sıralama ve rezervasyon akışının tarayıcıdan gösterimi. |
 | Sprint 7 — Yayın ve teslim | Planlandı. | İnternetten erişilebilir demo, kalıcılık ve uçtan uca testler. |
 
-Sonraki adım, kullanıcı ve simülasyon rezervasyonu için Sprint 4 kararlarını ve uygulamasını ele almaktır. Sonraki aşamalar arama sonucunu temel alarak ilerleyecektir. Sprint süreleri ve kesin teslim tarihleri ayrıca belirlenecektir.
+Sonraki adım, bekleyen rezervasyonun yalnızca sahibi tarafından süresi içinde onaylanmasını ve kullanıcıya özel rezervasyon listesini geliştirmektir. Sonraki aşamalar arama sonucunu temel alarak ilerleyecektir. Sprint süreleri ve kesin teslim tarihleri ayrıca belirlenecektir.
 
 ## 7. Sonuç
 
-Üçüncü ara rapor aşamasında veri hazırlığı, PostgreSQL tabanlı veri modeli, tam teklif ve sentetik geçmiş aktarımı ile öneri yöntemlerine ilişkin ön deneyler tamamlanmıştır. Yerel aktarım ve sınırlı sıralama kontrolleri, kritik bileşenlerin geliştirilebilir olduğunu göstermektedir. Sistem bütününün uygulanabilirliği ise arama, kimlik, rezervasyon, arayüz ve yayın aşamaları tamamlanıp uçtan uca test edildiğinde değerlendirilecektir.
+Üçüncü ara rapor aşamasında veri aktarımı ve öneri deneylerinin yanında demo uçuş arama, kullanıcı kaydı ve girişi ile bekleyen simülasyon rezervasyonu ön uygulamaları geliştirilmiştir. Yerel kontroller bu bileşenlerin çalıştığını göstermektedir. Sistem bütününün uygulanabilirliği, rezervasyon onayı ve listeleme, öneri entegrasyonu, arayüz ve yayın aşamaları tamamlanıp uçtan uca test edildiğinde değerlendirilecektir.
 
 ## 8. Proje içi kaynaklar
 
