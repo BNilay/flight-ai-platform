@@ -103,15 +103,17 @@ Veritabanı seçimi kullanıcı kararıyla SQLite'tan PostgreSQL'e değiştirild
 
 **Amaç:** Gerçek hesapla giriş yapan kullanıcının simülasyon rezervasyonu oluşturması ve yalnızca kendi kayıtlarını görmesi.
 
-- [ ] Seçilen kimlik yaklaşımıyla kullanıcı kayıt ve giriş endpoint'lerini geliştir; parola güvenli saklansın.
-- [ ] Yeni kullanıcıların geçmişsiz başlamasını ve demo hesapların belirlenmiş sentetik geçmişe bağlanmasını sağla.
-- [ ] Uygun demo uçuşu için rezervasyon oluştur ve kullanıcıya ait rezervasyonları listele.
-- [ ] İki adımlı akışta seçilen uçuş ve gösterilen fiyat için bekleyen rezervasyonu veritabanına kaydet; kullanıcı 10 dakika içinde onaylarsa kaydedilen fiyatla simülasyon rezervasyonunu tamamla. Süresi dolan kayıt onaylanamaz.
-- [ ] Rezervasyonda uçuş ve fiyatın o andaki anlık görüntüsünü sakla.
-- [ ] Kullanıcının başka bir kullanıcının rezervasyonunu göremediğini doğrula.
-- [ ] Geçersiz uçuş, giriş ve rezervasyon istekleri için hata davranışını test et.
+- [x] Kullanıcı kayıt, giriş ve çıkış endpoint'lerini Identity ile geliştir; parola özeti saklansın. Kayıt ve giriş yerelde doğrulandı.
+- [x] Yeni kullanıcıları otomatik sentetik geçmişe bağlama; üç demo hesabını açıkça belirlenmiş sentetik müşterilere yerelde bağla. Öneri entegrasyonu Sprint 5'te yapılacak.
+- [x] Uygun demo uçuşu için rezervasyon oluştur ve kullanıcıya ait rezervasyonları listele; süresi dolan bekleyen kayıtları listede göster.
+- [x] Bekleyen rezervasyonu ve fiyatı kaydet; yalnızca sahibi 10 dakika içinde kaydedilen fiyatla onaylayabilsin. Süresi dolan veya önceden onaylanmış kayıt reddedilir.
+- [x] Rezervasyonda uçuş ve fiyatın oluşturma anındaki görüntüsünü sakla.
+- [x] İki kullanıcıyla listelerin ayrılığını ve başka kullanıcıya ait kaydı onaylayamama davranışını doğrula.
+- [x] Geçersiz uçuş, giriş ve rezervasyon isteklerinin temel hata davranışını test et. Identity paketi güncellemesinden sonra kayıt, giriş ve rezervasyon akışı tekrar denendi.
 
 **Tamamlanma:** İki farklı kullanıcıyla kayıt/giriş ve rezervasyon akışı gösterilir; kullanıcı verileri ayrıdır ve rezervasyonun simülasyon olduğu açıktır.
+
+**Sprint değerlendirmesi:** Temel kullanıcı ve rezervasyon akışları yerelde doğrulandı. Identity paketi ve yerel .NET/ASP.NET Core çalışma zamanı 10.0.16'ya güncellendi. Çalışma zamanı güncellemesinden sonra giriş, arama ve rezervasyon listeleme kontrol edildi; kullanıcı rezervasyon oluşturma ve onaylamanın da çalıştığını doğruladı. Yayın ortamının çalışma zamanı, HTTPS ve çerez ayarları Sprint 7'de ayrıca doğrulanacak.
 
 ## Sprint 5 — Öneri entegrasyonu
 
