@@ -119,16 +119,18 @@ Veritabanı seçimi kullanıcı kararıyla SQLite'tan PostgreSQL'e değiştirild
 
 **Amaç:** Doğru aday uçuşlara kişiselleştirilmiş sıralama ve ana sayfaya rota önerisi eklemek.
 
-- [ ] Sprint 1 teknik denemesine göre Python–.NET entegrasyon yöntemini kesinleştir.
-- [ ] Geçmişe dayalı rota baseline'ını API'ye bağla; geçmişsiz kullanıcıya popüler rota davranışını ekle.
-- [ ] Kullanıcının arama anından önceki gözlemlenebilir satın almalarından sıralama profili üret.
-- [ ] Önce rota ve tarih için uygun adayları getir; yalnızca bu adayları kişiselleştir.
-- [ ] Kişiselleştirilmiş, en ucuz ve en kısa sıralama seçeneklerini API'de sun.
-- [ ] Python referansıyla sıralama eşdeğerliğini; boş, tek ve çok aday durumlarını doğrula.
-- [ ] Apriori'nin yeni rota keşif alanında kullanılıp kullanılmayacağını sonuç ve kapsam üzerinden kararlaştır. Yeni tamamlama kuralı seçilirse önce doğrulama yap.
-- [ ] K-Means'i ilk sürümde analizde tut; öneriye eklenmesi ancak ayrıca katkısı ölçülürse değerlendirilir.
+- [x] Python–.NET entegrasyonunu yerel Python servisiyle gerçekleştir; geliştirme ortamında doğrula.
+- [x] Kullanıcı kararıyla arama öncesi rota önerisinde Random Forest kullan; geçmişsiz kullanıcıya eğitim dönemi popüler rotalarını sun.
+- [x] Kullanıcının arama anından önceki gözlemlenebilir satın almalarından sıralama profili üret.
+- [x] Önce rota ve tarih için uygun adayları getir; yalnızca bu adayları kişiselleştir.
+- [x] Kişiselleştirilmiş, en ucuz ve en kısa sıralama seçeneklerini API'de sun.
+- [x] Python referansıyla sıralama eşdeğerliğini; boş, tek ve çok aday durumlarını doğrula.
+- [x] Apriori'yi rezervasyon sonrası ayrı keşif alanında kullan; eksik önerileri popüler yeni rotalarla tamamla ve doğrula.
+- [x] K-Means'i ilk sürümde analizde tut; olası segment kampanyalarını sonraya bırak.
 
 **Tamamlanma:** Demo ve yeni kullanıcı senaryolarında öneri ve sıralama endpoint'leri çalışır; uygun olmayan uçuşlar eklenmez; Python–C# referans kontrolleri geçer.
+
+**Sprint değerlendirmesi:** Tamamlandı. Random Forest ve Apriori API akışları Swagger'da doğrulandı; geçmişsiz kullanıcı, popüler tamamlama ve kullanıcılar arası erişim kontrol edildi. Apriori'nin 922 kuralı ve 130 popüler rotası Python referansıyla eşleşti. Bunlar yerel geliştirme ve sentetik veri sonuçlarıdır; Random Forest'ın güncel tarihlerde başarısı ayrıca değerlendirilmelidir. Arayüz Sprint 6'da geliştirilecektir.
 
 ## Sprint 6 — React arayüzü
 
