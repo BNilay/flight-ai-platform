@@ -21,7 +21,7 @@ function istanbulDate(offset) {
   return date.toISOString().slice(0, 10)
 }
 
-export default function FlightSearch({ isLoggedIn, initialRoute }) {
+export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
   const [form, setForm] = useState({ origin: initialRoute?.origin || '', destination: initialRoute?.destination || '', date: '' })
   const [submitted, setSubmitted] = useState(null)
   const [result, setResult] = useState(null)
@@ -32,6 +32,7 @@ export default function FlightSearch({ isLoggedIn, initialRoute }) {
   const [recommendationsLoading, setRecommendationsLoading] = useState(isLoggedIn)
   const [retryCount, setRetryCount] = useState(0)
   const [selectedFlight, setSelectedFlight] = useState(null)
+  const [passenger, setPassenger] = useState({ passengerFirstName: '', passengerLastName: '', passengerBirthDate: '', passengerGender: '', passengerPhone: user?.phone || '', contactEmail: user?.email || '' })
   const [reservation, setReservation] = useState(null)
   const [reservationError, setReservationError] = useState('')
   const [reserving, setReserving] = useState(false)
@@ -97,12 +98,13 @@ export default function FlightSearch({ isLoggedIn, initialRoute }) {
     loadFlights({ ...form, sort: 'price' })
   }
 
-  async function reserve() {
+  async function reserve(event) {
+    event.preventDefault()
     if (!selectedFlight || reserving) return
     setReserving(true)
     setReservationError('')
     try {
-      const created = await createReservation(selectedFlight)
+      const created = await createReservation(selectedFlight, passenger)
       setClock(Date.now())
       setConfirmError('')
       setReservation(created)
@@ -184,8 +186,18 @@ export default function FlightSearch({ isLoggedIn, initialRoute }) {
               <p>{selectedFlight.origin} → {selectedFlight.destination} · {selectedFlight.date}</p>
               <p>{selectedFlight.airline} · {selectedFlight.flightCode} · {new Intl.NumberFormat('tr-TR').format(selectedFlight.price)} INR</p>
               <p>Bu işlem simülasyon için 10 dakika geçerli bekleyen bir rezervasyon oluşturur.</p>
-              {reservationError && <p className="error" role="alert">{reservationError}</p>}
-              <div className="account"><button type="button" onClick={reserve} disabled={reserving}>{reserving ? 'Oluşturuluyor…' : 'Rezervasyon oluştur'}</button><button type="button" className="secondary" disabled={reserving} onClick={() => setSelectedFlight(null)}>Vazgeç</button></div>
+              <form onSubmit={reserve}>
+                <h4>Yolcu bilgileri</h4>
+                <label>Ad<input required maxLength={100} value={passenger.passengerFirstName} onChange={(e) => setPassenger({ ...passenger, passengerFirstName: e.target.value })} /></label>
+                <label>Soyad<input required maxLength={100} value={passenger.passengerLastName} onChange={(e) => setPassenger({ ...passenger, passengerLastName: e.target.value })} /></label>
+                <label>Doğum tarihi<input type="date" required min="1900-01-01" max={istanbulDate(0)} value={passenger.passengerBirthDate} onChange={(e) => setPassenger({ ...passenger, passengerBirthDate: e.target.value })} /></label>
+                <label>Cinsiyet (isteğe bağlı)<select value={passenger.passengerGender} onChange={(e) => setPassenger({ ...passenger, passengerGender: e.target.value })}><option value="">Seçiniz</option><option value="female">Kadın</option><option value="male">Erkek</option><option value="other">Diğer</option><option value="prefer_not_to_say">Belirtmek istemiyorum</option></select></label>
+                <label>Yolcu cep telefonu<input type="tel" required maxLength={30} placeholder="Örn. 0551 123 45 67" value={passenger.passengerPhone} onChange={(e) => setPassenger({ ...passenger, passengerPhone: e.target.value })} /></label>
+                <h4>İletişim bilgileri</h4>
+                <label>E-posta<input type="email" required maxLength={256} value={passenger.contactEmail} onChange={(e) => setPassenger({ ...passenger, contactEmail: e.target.value })} /></label>
+                {reservationError && <p className="error" role="alert">{reservationError}</p>}
+                <div className="account"><button type="submit" disabled={reserving}>{reserving ? 'Oluşturuluyor…' : 'Rezervasyon oluştur'}</button><button type="button" className="secondary" disabled={reserving} onClick={() => setSelectedFlight(null)}>Vazgeç</button></div>
+              </form>
             </section>}
           </li>)}</ul>
           {result.totalPages > 1 && <nav className="pagination" aria-label="Uçuş sonuçları sayfaları">

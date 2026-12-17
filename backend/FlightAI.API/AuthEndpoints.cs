@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FlightAI.API;
 
-public sealed record RegisterRequest(string? FirstName, string? LastName, string? Phone, string? Email, string? Password);
+public sealed record RegisterRequest(string? FirstName, string? LastName, string? Phone, string? Email, string? Password, bool IsAdult);
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record ForgotPasswordRequest(string? Email);
 public sealed record ResetPasswordRequest(string? Email, string? Token, string? NewPassword);
@@ -72,6 +72,7 @@ public static class AuthEndpoints
             if (string.IsNullOrWhiteSpace(phone) || phone.Length > 30 || !new PhoneAttribute().IsValid(phone)) errors["phone"] = ["Geçerli bir telefon numarası zorunludur."];
             if (string.IsNullOrWhiteSpace(email) || email.Length > 256 || !new EmailAddressAttribute().IsValid(email)) errors["email"] = ["Geçerli bir e-posta zorunludur."];
             if (string.IsNullOrEmpty(request.Password)) errors["password"] = ["Parola zorunludur."];
+            if (!request.IsAdult) errors["isAdult"] = ["Kayıt olmak için 18 yaşında veya daha büyük olduğunu beyan etmelisin."];
             if (errors.Count > 0) return Results.ValidationProblem(errors);
             var user = new ApplicationUser { FirstName = first!, LastName = last!, PhoneNumber = phone, Email = email, UserName = email };
             var result = await users.CreateAsync(user, request.Password!);

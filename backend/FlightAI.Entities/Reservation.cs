@@ -20,6 +20,14 @@ public sealed class Reservation
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? ConfirmedAt { get; set; }
 
+    // Nullable for reservations created before passenger details were collected.
+    public string? PassengerFirstName { get; set; }
+    public string? PassengerLastName { get; set; }
+    public DateOnly? PassengerBirthDate { get; set; }
+    public string? PassengerGender { get; set; }
+    public string? PassengerPhone { get; set; }
+    public string? ContactEmail { get; set; }
+
     // Snapshot of what was shown when the pending reservation was created.
     public decimal Price { get; set; }
     public required string Currency { get; set; }

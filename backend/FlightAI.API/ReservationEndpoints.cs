@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using FlightAI.DataAccess;
 using FlightAI.Entities;
 using Microsoft.AspNetCore.Antiforgery;
@@ -10,7 +11,14 @@ namespace FlightAI.API;
 /// <summary>Arama sonucundan seçilen uçuşun bilgileri. Değerleri güncel arama yanıtından alın.</summary>
 /// <param name="DemoFlightId">GET /api/flights yanıtındaki id alanı; offerId değil.</param>
 /// <param name="DisplayedPrice">Aynı uçuşun GET /api/flights yanıtındaki price değeri.</param>
-public sealed record CreateReservationRequest(long DemoFlightId, decimal DisplayedPrice);
+/// <param name="PassengerFirstName">Yolcunun adı.</param>
+/// <param name="PassengerLastName">Yolcunun soyadı.</param>
+/// <param name="PassengerBirthDate">Yolcunun doğum tarihi.</param>
+/// <param name="PassengerGender">İsteğe bağlı cinsiyet beyanı.</param>
+/// <param name="PassengerPhone">Yolcunun iletişim telefonu.</param>
+/// <param name="ContactEmail">Rezervasyon iletişim e-postası.</param>
+public sealed record CreateReservationRequest(long DemoFlightId, decimal DisplayedPrice, string? PassengerFirstName,
+    string? PassengerLastName, DateOnly? PassengerBirthDate, string? PassengerGender, string? PassengerPhone, string? ContactEmail);
 
 public static class ReservationEndpoints
 {
@@ -33,7 +41,8 @@ public static class ReservationEndpoints
                             ? "expired" : "pending",
                     r.CreatedAt, r.ExpiresAt, r.ConfirmedAt, r.Price, currencyAssumption = r.Currency,
                     r.Airline, r.FlightCode, r.OriginCity, r.DestinationCity, r.DepartureDate,
-                    r.DepartureCategory, r.ArrivalCategory, r.CabinClass, r.Stops, r.DurationHours
+                    r.DepartureCategory, r.ArrivalCategory, r.CabinClass, r.Stops, r.DurationHours,
+                    r.PassengerFirstName, r.PassengerLastName, r.PassengerBirthDate, r.PassengerGender, r.PassengerPhone, r.ContactEmail
                 }).ToListAsync(cancellationToken);
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { simulation = true, count = reservations.Count, reservations });
@@ -56,6 +65,19 @@ public static class ReservationEndpoints
             var now = DateTimeOffset.UtcNow;
             var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+            var firstName = request.PassengerFirstName?.Trim();
+            var lastName = request.PassengerLastName?.Trim();
+            var phone = request.PassengerPhone?.Trim();
+            var email = request.ContactEmail?.Trim();
+            var gender = string.IsNullOrWhiteSpace(request.PassengerGender) ? null : request.PassengerGender.Trim();
+            var errors = new Dictionary<string, string[]>();
+            if (string.IsNullOrWhiteSpace(firstName) || firstName.Length > 100) errors["passengerFirstName"] = ["Yolcu adı zorunludur ve en fazla 100 karakter olabilir."];
+            if (string.IsNullOrWhiteSpace(lastName) || lastName.Length > 100) errors["passengerLastName"] = ["Yolcu soyadı zorunludur ve en fazla 100 karakter olabilir."];
+            if (request.PassengerBirthDate is null || request.PassengerBirthDate < new DateOnly(1900, 1, 1) || request.PassengerBirthDate > today) errors["passengerBirthDate"] = ["Geçerli bir doğum tarihi girin."];
+            if (gender is not (null or "female" or "male" or "other" or "prefer_not_to_say")) errors["passengerGender"] = ["Geçerli bir cinsiyet seçin."];
+            if (string.IsNullOrWhiteSpace(phone) || phone.Length > 30 || !new PhoneAttribute().IsValid(phone)) errors["passengerPhone"] = ["Geçerli bir yolcu telefonu girin."];
+            if (string.IsNullOrWhiteSpace(email) || email.Length > 256 || !new EmailAddressAttribute().IsValid(email)) errors["contactEmail"] = ["Geçerli bir iletişim e-postası girin."];
+            if (errors.Count > 0) return Results.ValidationProblem(errors);
             if (!calendar.IsReady(today))
                 return Results.Json(new { error = "Uçuş takvimi hazırlanıyor, lütfen tekrar deneyin." }, statusCode: 503);
             var flight = await db.DemoFlights.AsNoTracking().Include(f => f.FlightOffer)
@@ -75,7 +97,9 @@ public static class ReservationEndpoints
                 Airline = offer.Airline, FlightCode = offer.FlightCode, OriginCity = offer.OriginCity,
                 DestinationCity = offer.DestinationCity, DepartureDate = flight.DepartureDate,
                 DepartureCategory = offer.DepartureCategory, ArrivalCategory = offer.ArrivalCategory,
-                CabinClass = offer.CabinClass, Stops = offer.Stops, DurationHours = offer.DurationHours
+                CabinClass = offer.CabinClass, Stops = offer.Stops, DurationHours = offer.DurationHours,
+                PassengerFirstName = firstName, PassengerLastName = lastName, PassengerBirthDate = request.PassengerBirthDate,
+                PassengerGender = gender, PassengerPhone = phone, ContactEmail = email
             };
             db.Reservations.Add(reservation);
             await db.SaveChangesAsync(cancellationToken);
@@ -85,7 +109,9 @@ public static class ReservationEndpoints
                 reservation.ExpiresAt, reservation.Price, currencyAssumption = reservation.Currency,
                 reservation.Airline, reservation.FlightCode, reservation.OriginCity, reservation.DestinationCity,
                 reservation.DepartureDate, reservation.DepartureCategory, reservation.ArrivalCategory,
-                reservation.CabinClass, reservation.Stops, reservation.DurationHours
+                reservation.CabinClass, reservation.Stops, reservation.DurationHours,
+                reservation.PassengerFirstName, reservation.PassengerLastName, reservation.PassengerBirthDate,
+                reservation.PassengerGender, reservation.PassengerPhone, reservation.ContactEmail
             });
         }).RequireAuthorization()
           .WithSummary("Seçilen uçuş için bekleyen simülasyon rezervasyonu oluşturur")

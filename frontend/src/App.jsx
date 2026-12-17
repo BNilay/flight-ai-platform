@@ -4,7 +4,7 @@ import FlightSearch from './FlightSearch'
 import Reservations from './Reservations'
 import './App.css'
 
-const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '' }
+const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '', isAdult: false }
 const resetFragment = window.location.hash.startsWith('#reset-password?')
   ? new URLSearchParams(window.location.hash.slice('#reset-password?'.length)) : null
 const resetLink = resetFragment ? { email: resetFragment.get('email'), token: resetFragment.get('token') } : null
@@ -146,6 +146,7 @@ function App() {
             ))}
             {mode === 'reset' && <label>Yeni parolayı tekrar gir<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>}
             {(mode === 'register' || mode === 'reset') && <p className="hint">Parola en az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermelidir.</p>}
+            {mode === 'register' && <label className="checkbox-label"><input type="checkbox" required checked={form.isAdult} onChange={(event) => setForm({ ...form, isAdult: event.target.checked })} />18 yaşında veya daha büyük olduğumu beyan ediyorum.</label>}
             {mode === 'login' && <button type="button" className="text-button" onClick={() => changeMode('forgot')}>Şifremi unuttum</button>}
             <button type="submit" disabled={busy}>{busy ? 'İşleniyor…' : ({ register: 'Kayıt ol', login: 'Giriş yap', forgot: 'Bağlantı oluştur', reset: 'Parolayı değiştir' })[mode]}</button>
             {mode === 'forgot' && <button type="button" className="text-button" onClick={() => changeMode('login')}>Girişe dön</button>}
@@ -153,7 +154,7 @@ function App() {
         </section>
       )}
       </div>
-      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} initialRoute={discoveryRoute} />}
+      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>
