@@ -1,0 +1,48 @@
+.page { max-width: 1040px; margin: 0 auto; padding: 32px 24px; }
+.brand { color: #1856a4; font-size: 1.5rem; font-weight: 800; }
+.content { margin-top: 64px; display: grid; gap: 24px; align-items: start; }
+.content.with-form { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); }
+.card { padding: clamp(28px, 6vw, 64px); background: white; border: 1px solid #dbe7f6; border-radius: 20px; }
+.eyebrow { color: #2667bd; font-weight: 700; }
+h1 { color: #102b50; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; max-width: 650px; }
+.status { margin-top: 32px; color: #27517f; }
+.notice { color: #526982; font-size: .9rem; }
+.header, .account { display: flex; align-items: center; gap: 12px; }
+.header { justify-content: space-between; flex-wrap: wrap; }
+button { border: 1px solid #1856a4; border-radius: 8px; padding: 10px 16px; background: #1856a4; color: white; font: inherit; cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+.secondary { background: white; color: #1856a4; }
+.text-button { padding: 0; border: 0; background: none; color: #1856a4; text-align: left; text-decoration: underline; }
+.form-card { width: 100%; padding: 28px; background: white; border: 1px solid #dbe7f6; border-radius: 16px; }
+form { display: grid; gap: 14px; }
+label { display: grid; gap: 6px; font-weight: 600; }
+input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padding: 10px; font: inherit; background: white; }
+.search-section { margin-top: 24px; padding: 28px; background: white; border: 1px solid #dbe7f6; border-radius: 16px; }
+.search-form { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; }
+.search-section .hint { margin-top: 12px; }
+.recommendations { margin-bottom: 24px; padding: 18px; background: #f4f8fd; border-radius: 12px; }
+.recommendations h3 { margin-top: 0; }
+.route-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.flight-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.flight-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; align-items: center; gap: 16px; padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
+.reservation-panel { margin-top: 24px; padding: 20px; border: 1px solid #afc4dc; border-radius: 12px; background: #f4f8fd; }
+.selected-panel { grid-column: 1 / -1; margin-top: 0; }
+.section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.reservation-item { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
+.reservation-status { padding: 5px 10px; border-radius: 99px; background: #e7edf5; font-size: .9rem; }
+.reservation-status.confirmed { background: #dff4e8; color: #17603c; }
+.reservation-status.pending { background: #fff2d4; color: #785000; }
+.discovery { margin-top: 18px; padding: 18px; border: 1px solid #dbe7f6; background: #fff; border-radius: 12px; }
+.discovery h3 { margin-top: 0; }
+.discovery .hint { margin-top: 12px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.sort-control { max-width: 240px; margin: 16px 0; }
+.hint { margin: 0; font-size: .9rem; }
+.message { color: #17603c; }
+.error { color: #a52525; }
+@media (max-width: 760px) {
+  .content.with-form { grid-template-columns: 1fr; }
+  .content.with-form .form-card { order: -1; }
+  .content { margin-top: 32px; }
+  .search-form, .flight-card { grid-template-columns: 1fr; }
+}

@@ -8,12 +8,54 @@ namespace FlightAI.API;
 
 public sealed record RegisterRequest(string? FirstName, string? LastName, string? Phone, string? Email, string? Password);
 public sealed record LoginRequest(string? Email, string? Password);
+public sealed record ForgotPasswordRequest(string? Email);
+public sealed record ResetPasswordRequest(string? Email, string? Token, string? NewPassword);
 
 public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auth");
+        if (app.Environment.IsDevelopment())
+        {
+            group.MapPost("/forgot-password", async (ForgotPasswordRequest request, HttpContext context,
+                IAntiforgery antiforgery, UserManager<ApplicationUser> users) =>
+            {
+                if (!System.Net.IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? System.Net.IPAddress.None)) return Results.NotFound();
+                context.Response.Headers.CacheControl = "no-store";
+                if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest(new { error = "Geçersiz güvenlik anahtarı." });
+                if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 256 || !new EmailAddressAttribute().IsValid(request.Email.Trim()))
+                    return Results.BadRequest(new { error = "Geçerli bir e-posta adresi girin." });
+                var user = await users.FindByEmailAsync(request.Email.Trim());
+                if (user is not null)
+                {
+                    var token = await users.GeneratePasswordResetTokenAsync(user);
+                    var link = $"http://localhost:5173/#reset-password?email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}";
+                    Console.WriteLine($"Yerel parola sıfırlama bağlantısı (1 saat geçerli): {link}");
+                }
+                return Results.Ok(new { message = "Hesap mevcutsa sıfırlama bağlantısı hazırlanmıştır. Yerel geliştirmede API terminalini kontrol edin." });
+            }).WithSummary("Yerel test için parola sıfırlama bağlantısı oluşturur");
+
+            group.MapPost("/reset-password", async (ResetPasswordRequest request, HttpContext context,
+                IAntiforgery antiforgery, UserManager<ApplicationUser> users) =>
+            {
+                if (!System.Net.IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? System.Net.IPAddress.None)) return Results.NotFound();
+                context.Response.Headers.CacheControl = "no-store";
+                if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest(new { error = "Geçersiz güvenlik anahtarı." });
+                if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 256 || string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 4096 || string.IsNullOrEmpty(request.NewPassword))
+                    return Results.BadRequest(new { error = "Bağlantı veya parola geçersiz." });
+                var user = await users.FindByEmailAsync(request.Email.Trim());
+                if (user is null) return Results.BadRequest(new { error = "Bağlantı geçersiz veya süresi dolmuş." });
+                var result = await users.ResetPasswordAsync(user, request.Token, request.NewPassword);
+                if (!result.Succeeded)
+                {
+                    if (result.Errors.Any(e => e.Code == "InvalidToken"))
+                        return Results.BadRequest(new { error = "Bağlantı geçersiz veya süresi dolmuş." });
+                    return Results.BadRequest(new { error = "Parola en az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermelidir." });
+                }
+                return Results.Ok(new { message = "Parolan değiştirildi. Yeni parolanla giriş yapabilirsin." });
+            }).WithSummary("Yerel test bağlantısıyla parolayı sıfırlar");
+        }
         group.MapGet("/csrf", (HttpContext context, IAntiforgery antiforgery) =>
         {
             context.Response.Headers.CacheControl = "no-store";

@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react'
+import { forgotPassword, getApiHealth, getCurrentUser, login, logout, register, resetPassword } from './api'
+import FlightSearch from './FlightSearch'
+import Reservations from './Reservations'
+import './App.css'
+
+const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '' }
+const resetFragment = window.location.hash.startsWith('#reset-password?')
+  ? new URLSearchParams(window.location.hash.slice('#reset-password?'.length)) : null
+const resetLink = resetFragment ? { email: resetFragment.get('email'), token: resetFragment.get('token') } : null
+
+function App() {
+  const [status, setStatus] = useState('checking')
+  const [sessionStatus, setSessionStatus] = useState('checking')
+  const [user, setUser] = useState(null)
+  const [view, setView] = useState('search')
+  const [discoveryRoute, setDiscoveryRoute] = useState(null)
+  const [mode, setMode] = useState(resetLink ? 'reset' : null)
+  const [resetDetails, setResetDetails] = useState(resetLink)
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [form, setForm] = useState(initialForm)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (resetLink) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    const controller = new AbortController()
+    getApiHealth(controller.signal)
+      .then((data) => setStatus(data.status === 'healthy' ? 'connected' : 'unavailable'))
+      .catch((err) => { if (err.name !== 'AbortError') setStatus('unavailable') })
+    getCurrentUser(controller.signal)
+      .then((currentUser) => { setUser(currentUser); setSessionStatus('ready') })
+      .catch((err) => { if (err.name !== 'AbortError') setSessionStatus('unavailable') })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    function handleResetLink() {
+      const prefix = '#reset-password?'
+      if (!window.location.hash.startsWith(prefix)) return
+      const params = new URLSearchParams(window.location.hash.slice(prefix.length))
+      setResetDetails({ email: params.get('email'), token: params.get('token') })
+      setForm(initialForm)
+      setConfirmPassword('')
+      setError('')
+      setMessage('')
+      setMode('reset')
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+    window.addEventListener('hashchange', handleResetLink)
+    return () => window.removeEventListener('hashchange', handleResetLink)
+  }, [])
+
+  function changeMode(nextMode) {
+    setMode(nextMode)
+    setForm(initialForm)
+    setResetDetails(null)
+    setConfirmPassword('')
+    setError('')
+    setMessage('')
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      if (mode === 'forgot') {
+        await forgotPassword(form.email)
+        setMessage('Hesap mevcutsa bağlantı hazırlanmıştır. Yerel test için API terminalini kontrol et.')
+      } else if (mode === 'reset') {
+        if (!resetDetails?.email || !resetDetails?.token) throw new Error('Bağlantı geçersiz. Lütfen yeni bir bağlantı iste.')
+        if (form.password !== confirmPassword) throw new Error('Parolalar eşleşmiyor.')
+        await resetPassword({ ...resetDetails, newPassword: form.password })
+        setResetDetails(null)
+        setConfirmPassword('')
+        setForm(initialForm)
+        setMode(user ? null : 'login')
+        setMessage(user ? 'Parolan değiştirildi. Tekrar giriş yapmak için çıkış yapabilirsin.' : 'Parolan değiştirildi. Yeni parolanla giriş yapabilirsin.')
+      } else if (mode === 'register') {
+        await register(form)
+        setForm(initialForm)
+        setMode('login')
+        setMessage('Hesabın oluşturuldu. Şimdi giriş yapabilirsin.')
+      } else {
+        await login({ email: form.email, password: form.password })
+        setForm(initialForm)
+        const currentUser = await getCurrentUser()
+        if (!currentUser) throw new Error('Oturum bilgisi alınamadı. Lütfen tekrar deneyin.')
+        setUser(currentUser)
+        setSessionStatus('ready')
+        setMode(null)
+        setMessage('Giriş başarılı.')
+      }
+    } catch (err) {
+      setError(err.status === 401 && mode === 'login' ? 'Giriş yapılamadı. Bilgilerini kontrol edip tekrar dene.' : err.message || 'API bağlantısı kurulamadı.')
+    } finally { setBusy(false) }
+  }
+
+  async function signOut() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      await logout()
+      setUser(null)
+      setView('search')
+      setDiscoveryRoute(null)
+      setMessage('Çıkış yapıldı.')
+    } catch (err) { setError(err.message || 'Çıkış yapılamadı.') }
+    finally { setBusy(false) }
+  }
+
+  const statusText = { checking: 'Bağlantı kontrol ediliyor…', connected: 'API bağlantısı hazır', unavailable: 'API bağlantısı kurulamadı. API’nin çalıştığını kontrol edin.' }
+  const fields = [
+    ['firstName', 'Ad', 'text', 'given-name'], ['lastName', 'Soyad', 'text', 'family-name'],
+    ['phone', 'Telefon', 'tel', 'tel'], ['email', 'E-posta', 'email', 'email'],
+    ['password', 'Parola', 'password', mode === 'register' || mode === 'reset' ? 'new-password' : 'current-password'],
+  ]
+  return (
+    <main className="page">
+      <header className="header">
+        <div className="brand">FlightAI</div>
+        {sessionStatus === 'checking' ? <span>Oturum kontrol ediliyor…</span> : user ? (
+          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView(view === 'search' ? 'reservations' : 'search')}>{view === 'search' ? 'Rezervasyonlarım' : 'Uçuş ara'}</button><button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
+        ) : sessionStatus === 'unavailable' ? <span>Oturum bilgisine ulaşılamadı.</span> : (
+          <nav className="account" aria-label="Hesap"><button className="secondary" onClick={() => changeMode('login')}>Giriş yap</button><button onClick={() => changeMode('register')}>Kayıt ol</button></nav>
+        )}
+      </header>
+      <div className={`content ${mode && (!user || mode === 'reset') ? 'with-form' : ''}`}>
+      <section className="card">
+        <p className="eyebrow">Uçuş keşfine hoş geldiniz</p>
+        <h1>Bir sonraki yolculuğunu keşfet.</h1>
+        <p>Sana uygun uçuşları keşfet.</p>
+        <p className="status" role="status">{statusText[status]}</p>
+      </section>
+      {mode && (!user || mode === 'reset') && (
+        <section className="form-card" aria-labelledby="auth-title">
+          <h2 id="auth-title">{({ register: 'Hesap oluştur', login: 'Giriş yap', forgot: 'Şifremi unuttum', reset: 'Yeni parola belirle' })[mode]}</h2>
+          {mode === 'forgot' && <p>Yerel testte bağlantı, hesap mevcutsa API terminalinde gösterilir.</p>}
+          <form onSubmit={submit}>
+            {fields.filter(([name]) => mode === 'register' || (mode === 'login' && (name === 'email' || name === 'password')) || (mode === 'forgot' && name === 'email') || (mode === 'reset' && name === 'password')).map(([name, label, type, autocomplete]) => (
+              <label key={name}>{label}<input name={name} type={type} autoComplete={autocomplete} placeholder={name === 'phone' ? 'Örn. 0551 123 45 67' : undefined} required maxLength={name === 'firstName' || name === 'lastName' ? 100 : name === 'phone' ? 30 : name === 'email' ? 256 : undefined} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} /></label>
+            ))}
+            {mode === 'reset' && <label>Yeni parolayı tekrar gir<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>}
+            {(mode === 'register' || mode === 'reset') && <p className="hint">Parola en az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermelidir.</p>}
+            {mode === 'login' && <button type="button" className="text-button" onClick={() => changeMode('forgot')}>Şifremi unuttum</button>}
+            <button type="submit" disabled={busy}>{busy ? 'İşleniyor…' : ({ register: 'Kayıt ol', login: 'Giriş yap', forgot: 'Bağlantı oluştur', reset: 'Parolayı değiştir' })[mode]}</button>
+            {mode === 'forgot' && <button type="button" className="text-button" onClick={() => changeMode('login')}>Girişe dön</button>}
+          </form>
+        </section>
+      )}
+      </div>
+      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} initialRoute={discoveryRoute} />}
+      {message && <p className="message" role="status">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>
+    </main>
+  )
+}
+export default App
