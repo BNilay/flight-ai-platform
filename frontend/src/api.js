@@ -43,12 +43,22 @@ export const getRouteRecommendations = (signal) => request('/api/recommendations
 export const getReservations = (signal) => request('/api/reservations', { signal })
 export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${id}/discovery`, { signal })
 export const getFlightSeats = (id, signal) => request(`/api/flights/${id}/seats`, { signal })
-export async function createReservation(flight, passenger, baggage, seat) {
+export async function createReservation(flight, passenger, baggage, seat, returnFlight = null) {
+  if (returnFlight) {
+    let capabilities
+    try {
+      capabilities = await request('/api/reservations/capabilities')
+    } catch (error) {
+      if (error.status === 404) throw new Error('Bu sunucu gidiş-dönüş rezervasyonunu desteklemiyor. Lütfen test adresini kullanın.')
+      throw error
+    }
+    if (!capabilities.roundTrip) throw new Error('Bu sunucu gidiş-dönüş rezervasyonunu desteklemiyor. Lütfen test adresini kullanın.')
+  }
   const { token } = await request('/api/auth/csrf')
   return request('/api/reservations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-    body: JSON.stringify({ demoFlightId: flight.id, displayedPrice: flight.price, ...baggage, ...seat, ...passenger, passengerGender: passenger.passengerGender || null }),
+    body: JSON.stringify({ demoFlightId: flight.id, displayedPrice: flight.price, ...baggage, ...seat, ...passenger, passengerGender: passenger.passengerGender || null, returnFlight }),
   })
 }
 export async function confirmReservation(id) {

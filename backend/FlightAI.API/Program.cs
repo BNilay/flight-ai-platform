@@ -101,9 +101,15 @@ app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly?
     var from = origin!.Trim();
     var to = destination!.Trim();
     var daysLeft = date!.Value.DayNumber - today.DayNumber;
+    var searchTime = DateTimeOffset.UtcNow;
     var query = db.DemoFlights.AsNoTracking()
         .Where(f => f.DepartureDate == date && f.FlightOffer.DaysLeft == daysLeft &&
-            f.FlightOffer.OriginCity == from && f.FlightOffer.DestinationCity == to);
+            f.FlightOffer.OriginCity == from && f.FlightOffer.DestinationCity == to &&
+            db.Reservations.Count(r => r.DepartureDate == f.DepartureDate && r.Airline == f.FlightOffer.Airline && r.FlightCode == f.FlightOffer.FlightCode && r.OriginCity == f.FlightOffer.OriginCity && r.DestinationCity == f.FlightOffer.DestinationCity && r.CabinClass == f.FlightOffer.CabinClass &&
+                (r.Status == ReservationStatus.Confirmed || (r.Status == ReservationStatus.Pending && r.ExpiresAt > searchTime))) +
+            db.ReservationLegs.Count(l => l.DepartureDate == f.DepartureDate && l.Airline == f.FlightOffer.Airline && l.FlightCode == f.FlightOffer.FlightCode && l.OriginCity == f.FlightOffer.OriginCity && l.DestinationCity == f.FlightOffer.DestinationCity && l.CabinClass == f.FlightOffer.CabinClass && l.Direction == 1 &&
+                (l.Reservation.Status == ReservationStatus.Confirmed || (l.Reservation.Status == ReservationStatus.Pending && l.Reservation.ExpiresAt > searchTime))) <
+            (f.FlightOffer.CabinClass == "Economy" ? SeatPlan.EconomyCapacity : f.FlightOffer.CabinClass == "Business" ? SeatPlan.BusinessCapacity : 0));
     if (sortBy == "personalized")
     {
         context.Response.Headers.CacheControl = "no-store";

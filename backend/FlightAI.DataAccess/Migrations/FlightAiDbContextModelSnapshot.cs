@@ -315,6 +315,94 @@ namespace FlightAI.DataAccess.Migrations
                     b.ToTable("Reservations");
                 });
 
+            modelBuilder.Entity("FlightAI.Entities.ReservationLeg", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Airline")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ArrivalCategory")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("BaggageFee")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("CabinClass")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("DemoFlightId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DepartureCategory")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("DepartureDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DestinationCity")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("DurationHours")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("ExtraBaggageKg")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FlightCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OriginCity")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric");
+
+                    b.Property<long>("ReservationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("SeatFee")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("SeatNumber")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Stops")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DemoFlightId", "SeatNumber");
+
+                    b.HasIndex("ReservationId", "Direction")
+                        .IsUnique();
+
+                    b.ToTable("ReservationLegs", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReservationLegs_Direction", "\"Direction\" IN (0, 1)");
+                        });
+                });
+
             modelBuilder.Entity("FlightAI.Entities.SyntheticCustomer", b =>
                 {
                     b.Property<string>("Id")
@@ -577,6 +665,25 @@ namespace FlightAI.DataAccess.Migrations
                     b.Navigation("ApplicationUser");
 
                     b.Navigation("DemoFlight");
+                });
+
+            modelBuilder.Entity("FlightAI.Entities.ReservationLeg", b =>
+                {
+                    b.HasOne("FlightAI.Entities.DemoFlight", "DemoFlight")
+                        .WithMany()
+                        .HasForeignKey("DemoFlightId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlightAI.Entities.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DemoFlight");
+
+                    b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("FlightAI.Entities.SyntheticPurchase", b =>

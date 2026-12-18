@@ -2,6 +2,16 @@ namespace FlightAI.API;
 
 public static class SeatPlan
 {
+    public const int BusinessCapacity = 12;
+    public const int EconomyCapacity = 102;
+
+    public static int Capacity(string cabin) => cabin switch
+    {
+        "Business" => BusinessCapacity,
+        "Economy" => EconomyCapacity,
+        _ => 0
+    };
+
     public static string[] Seats(string cabin) => cabin switch
     {
         "Business" => Enumerable.Range(1, 3).SelectMany(row => new[] { "A", "C", "D", "F" }.Select(col => $"{row}{col}")).ToArray(),

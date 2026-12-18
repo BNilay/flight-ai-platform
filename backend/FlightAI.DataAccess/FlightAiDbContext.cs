@@ -12,6 +12,7 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
     public DbSet<FlightOffer> FlightOffers => Set<FlightOffer>();
     public DbSet<DemoFlight> DemoFlights => Set<DemoFlight>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<ReservationLeg> ReservationLegs => Set<ReservationLeg>();
     public DbSet<SyntheticPurchase> SyntheticPurchases => Set<SyntheticPurchase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -58,6 +59,15 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
                 .HasForeignKey(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Restrict);
             reservation.HasOne(x => x.DemoFlight).WithMany()
                 .HasForeignKey(x => x.DemoFlightId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ReservationLeg>(leg =>
+        {
+            leg.HasOne(x => x.Reservation).WithMany().HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Cascade);
+            leg.HasOne(x => x.DemoFlight).WithMany().HasForeignKey(x => x.DemoFlightId).OnDelete(DeleteBehavior.Restrict);
+            leg.HasIndex(x => new { x.ReservationId, x.Direction }).IsUnique();
+            leg.HasIndex(x => new { x.DemoFlightId, x.SeatNumber });
+            leg.Property(x => x.SeatNumber).HasMaxLength(3);
+            leg.ToTable(table => table.HasCheckConstraint("CK_ReservationLegs_Direction", "\"Direction\" IN (0, 1)"));
         });
         modelBuilder.Entity<DemoFlight>(flight =>
         {
