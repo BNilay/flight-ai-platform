@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { forgotPassword, getApiHealth, getCurrentUser, login, logout, register, resetPassword } from './api'
+import { forgotPassword, getAdminAccess, getApiHealth, getCurrentUser, login, logout, register, resetPassword } from './api'
 import FlightSearch from './FlightSearch'
 import Reservations from './Reservations'
 import Campaigns from './Campaigns'
+import AdminOverview from './AdminOverview'
 import './App.css'
 
 const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '', isAdult: false }
@@ -14,6 +15,7 @@ function App() {
   const [status, setStatus] = useState('checking')
   const [sessionStatus, setSessionStatus] = useState('checking')
   const [user, setUser] = useState(null)
+  const [adminAccess, setAdminAccess] = useState(null)
   const [view, setView] = useState('search')
   const [discoveryRoute, setDiscoveryRoute] = useState(null)
   const [mode, setMode] = useState(resetLink ? 'reset' : null)
@@ -35,6 +37,13 @@ function App() {
       .catch((err) => { if (err.name !== 'AbortError') setSessionStatus('unavailable') })
     return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    const controller = new AbortController()
+    getAdminAccess(controller.signal).then(setAdminAccess).catch(() => { if (!controller.signal.aborted) setAdminAccess(null) })
+    return () => controller.abort()
+  }, [user])
 
   useEffect(() => {
     function handleResetLink() {
@@ -107,6 +116,7 @@ function App() {
     try {
       await logout()
       setUser(null)
+      setAdminAccess(null)
       setView('search')
       setDiscoveryRoute(null)
       setMessage('Çıkış yapıldı.')
@@ -125,7 +135,7 @@ function App() {
       <header className="header">
         <div className="brand">FlightAI</div>
         {sessionStatus === 'checking' ? <span>Oturum kontrol ediliyor…</span> : user ? (
-          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView('search')}>Uçuş ara</button><button className="secondary" onClick={() => setView('reservations')}>Rezervasyonlarım</button><button className="secondary" onClick={() => setView('campaigns')}>Kampanyalarım</button><button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
+          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView('search')}>Uçuş ara</button><button className="secondary" onClick={() => setView('reservations')}>Rezervasyonlarım</button><button className="secondary" onClick={() => setView('campaigns')}>Kampanyalarım</button>{adminAccess && <button className="secondary" onClick={() => setView('admin')}>Admin paneli</button>}<button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
         ) : sessionStatus === 'unavailable' ? <span>Oturum bilgisine ulaşılamadı.</span> : (
           <nav className="account" aria-label="Hesap"><button className="secondary" onClick={() => changeMode('login')}>Giriş yap</button><button onClick={() => changeMode('register')}>Kayıt ol</button></nav>
         )}
@@ -155,7 +165,7 @@ function App() {
         </section>
       )}
       </div>
-      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
+      {view === 'admin' && user ? <AdminOverview key={user.id} /> : view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>

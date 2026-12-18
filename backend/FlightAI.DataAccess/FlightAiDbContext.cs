@@ -23,6 +23,7 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
             user.ToTable("ApplicationUsers");
             user.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
             user.Property(x => x.LastName).HasMaxLength(100).IsRequired();
+            user.Property(x => x.ManagedAirline).HasMaxLength(100);
             user.HasIndex(x => x.NormalizedEmail).IsUnique();
         });
         modelBuilder.Entity<SyntheticPurchase>(purchase =>

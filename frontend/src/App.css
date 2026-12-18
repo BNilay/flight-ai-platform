@@ -7,7 +7,7 @@
 h1 { color: #102b50; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; max-width: 650px; }
 .status { margin-top: 32px; color: #27517f; }
 .notice { color: #526982; font-size: .9rem; }
-.header, .account { display: flex; align-items: center; gap: 12px; }
+.header, .account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .header { justify-content: space-between; flex-wrap: wrap; }
 button { border: 1px solid #1856a4; border-radius: 8px; padding: 10px 16px; background: #1856a4; color: white; font: inherit; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
@@ -33,6 +33,9 @@ input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padd
 .payment-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .selected-panel { grid-column: 1 / -1; margin-top: 0; }
 .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+.admin-metrics div { display: grid; gap: 8px; padding: 16px; border: 1px solid #dbe7f6; border-radius: 12px; background: #f4f8fd; }
+.admin-metrics strong { color: #102b50; font-size: 1.5rem; }
 .reservation-item { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
 .reservation-status { padding: 5px 10px; border-radius: 99px; background: #e7edf5; font-size: .9rem; }
 .reservation-status.confirmed { background: #dff4e8; color: #17603c; }

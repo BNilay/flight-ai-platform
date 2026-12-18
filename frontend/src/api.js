@@ -43,6 +43,8 @@ export const getRouteRecommendations = (signal) => request('/api/recommendations
 export const getReservations = (signal) => request('/api/reservations', { signal })
 export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${id}/discovery`, { signal })
 export const getFlightSeats = (id, signal) => request(`/api/flights/${id}/seats`, { signal })
+export const getAdminAccess = (signal) => request('/api/admin/access', { signal })
+export const getAdminOverview = (signal) => request('/api/admin/overview', { signal })
 export const getCampaigns = (id, signal) => request(`/api/campaigns${id ? `?reservationId=${id}` : ''}`, { signal })
 export async function createReservation(flight, passenger, baggage, seat, returnFlight = null) {
   if (returnFlight) {

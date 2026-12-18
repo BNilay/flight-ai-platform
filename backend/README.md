@@ -31,3 +31,17 @@ The API refreshes the demo calendar in the background on startup and after the I
 After registering a dedicated demo account, link it to a synthetic customer with `dotnet run --project backend/FlightAI.DemoLink -- demo@example.com CUS-000001`. Replace the email with the actual demo account. The tool only connects to a local PostgreSQL server, does not create accounts or change existing links, and does not need the account password. Add `--check` to validate and roll back the link. Normal registrations receive no synthetic history; recommendation integration is planned separately.
 
 After signing in, `GET /api/ranking-profile` returns the current user's ranking profile. It combines linked synthetic purchases dated before today with the user's own reservations confirmed before today's midnight in Istanbul. Pending, expired, unconfirmed and same-day records are excluded. An empty history has count and numeric fields set to zero and an empty airline map. The profile is used by personalized flight search.
+
+## Local administrator role setup
+
+Apply the airline-manager migration to the target database before using the updated API. Normal registered accounts are customers; they receive no administrator role. This local-only tool grants roles only to existing accounts and does not create passwords:
+
+```powershell
+dotnet run --project backend/FlightAI.AdminTool -- admin@example.com general --check
+dotnet run --project backend/FlightAI.AdminTool -- admin@example.com general
+dotnet run --project backend/FlightAI.AdminTool -- manager@example.com airline AirAsia --check
+dotnet run --project backend/FlightAI.AdminTool -- manager@example.com airline AirAsia
+dotnet run --project backend/FlightAI.AdminTool -- manager@example.com customer
+```
+
+`--check` rolls back the operation; omit it to apply. Airline names must match the dataset exactly. Changing a role invalidates the user's security stamp; the user should sign in again. Only a trusted operator with local database access should run this tool. `/api/admin/access` and `/api/admin/airlines/{airline}/access` currently test authorization only; they do not implement admin views or airline data management. Any future management endpoints must enforce authorization and airline-scoped data filtering on the server.
