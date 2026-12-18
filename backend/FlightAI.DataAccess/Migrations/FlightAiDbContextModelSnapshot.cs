@@ -225,6 +225,9 @@ namespace FlightAI.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CampaignId")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset?>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -252,6 +255,9 @@ namespace FlightAI.DataAccess.Migrations
                     b.Property<string>("DestinationCity")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("numeric");
 
                     b.Property<double>("DurationHours")
                         .HasColumnType("double precision");

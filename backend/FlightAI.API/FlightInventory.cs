@@ -19,4 +19,7 @@ public sealed record FlightInventory(DateOnly Date, string Airline, string Fligh
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this)));
         return BinaryPrimitives.ReadInt64BigEndian(bytes);
     }
+
+    public static long UserLockKey(string userId) => BinaryPrimitives.ReadInt64BigEndian(
+        SHA256.HashData(Encoding.UTF8.GetBytes("campaign-user:" + userId)));
 }

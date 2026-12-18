@@ -32,6 +32,8 @@ public sealed class Reservation
     public decimal? BaggageFee { get; set; }
     public string? SeatNumber { get; set; }
     public decimal? SeatFee { get; set; }
+    public string? CampaignId { get; set; }
+    public decimal DiscountAmount { get; set; }
 
     // Snapshot of what was shown when the pending reservation was created.
     public decimal Price { get; set; }

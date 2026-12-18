@@ -28,6 +28,7 @@ public sealed record CreateReservationRequest(long DemoFlightId, decimal Display
 
 public sealed record ReturnFlightRequest(long DemoFlightId, decimal DisplayedPrice, int? ExtraBaggageKg,
     decimal? DisplayedBaggageFee, string? SeatNumber, decimal? DisplayedSeatFee);
+public sealed record SimulatedPaymentRequest(string? TestScenario, string? CampaignId = null);
 
 public static class ReservationEndpoints
 {
@@ -71,7 +72,7 @@ public static class ReservationEndpoints
                         r.Status == ReservationStatus.Expired || (r.Status == ReservationStatus.Pending && r.ExpiresAt <= now)
                             ? "expired" : "pending",
                     r.CreatedAt, r.ExpiresAt, r.ConfirmedAt, r.Price, r.ExtraBaggageKg, r.BaggageFee, r.SeatNumber, r.SeatFee,
-                    totalPrice = r.Price + (r.BaggageFee ?? 0) + (r.SeatFee ?? 0) + db.ReservationLegs.Where(l => l.ReservationId == r.Id && l.Direction == 1).Sum(l => (decimal?)(l.Price + (l.BaggageFee ?? 0) + (l.SeatFee ?? 0))) .GetValueOrDefault(), currencyAssumption = r.Currency,
+                    r.CampaignId, r.DiscountAmount, totalPrice = r.Price + (r.BaggageFee ?? 0) + (r.SeatFee ?? 0) + db.ReservationLegs.Where(l => l.ReservationId == r.Id && l.Direction == 1).Sum(l => (decimal?)(l.Price + (l.BaggageFee ?? 0) + (l.SeatFee ?? 0))).GetValueOrDefault() - r.DiscountAmount, currencyAssumption = r.Currency,
                     returnFlight = db.ReservationLegs.Where(l => l.ReservationId == r.Id && l.Direction == 1).Select(l => new { l.DemoFlightId, l.OriginCity, l.DestinationCity, l.DepartureDate, l.Airline, l.FlightCode, l.Price, l.BaggageFee, l.ExtraBaggageKg, l.SeatNumber, l.SeatFee }).FirstOrDefault(),
                     r.Airline, r.FlightCode, r.OriginCity, r.DestinationCity, r.DepartureDate,
                     r.DepartureCategory, r.ArrivalCategory, r.CabinClass, r.Stops, r.DurationHours,
@@ -223,9 +224,9 @@ public static class ReservationEndpoints
           .WithSummary("Seçilen uçuş için bekleyen simülasyon rezervasyonu oluşturur")
           .WithDescription("Önce GET /api/flights ile arama yapın. Seçilen uçuşun id değerini demoFlightId, price değerini displayedPrice olarak gönderin. Sayılar güncel arama sonucundan alınmalıdır.");
 
-        app.MapPost("/api/reservations/{id:long}/confirm", async (long id,
+        app.MapPost("/api/reservations/{id:long}/payment", async (long id, SimulatedPaymentRequest request,
             [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken,
-            HttpContext context, IAntiforgery antiforgery, FlightAiDbContext db,
+            HttpContext context, IAntiforgery antiforgery, FlightAiDbContext db, CampaignService campaigns,
             CancellationToken cancellationToken) =>
         {
             if (!await antiforgery.IsRequestValidAsync(context))
@@ -233,6 +234,8 @@ public static class ReservationEndpoints
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (userId is null) return Results.Unauthorized();
             if (id <= 0) return Results.BadRequest(new { error = "Geçerli bir rezervasyon numarası girin." });
+            if (request.TestScenario is not ("approved" or "declined"))
+                return Results.BadRequest(new { error = "Geçerli bir test kartı seçin." });
 
             var outboundInventory = await db.Reservations.AsNoTracking().Where(r => r.Id == id && r.ApplicationUserId == userId)
                 .Select(r => new FlightInventory(r.DepartureDate, r.Airline, r.FlightCode, r.OriginCity, r.DestinationCity, r.CabinClass)).SingleOrDefaultAsync(cancellationToken);
@@ -240,14 +243,39 @@ public static class ReservationEndpoints
             var returnInventory = await db.ReservationLegs.AsNoTracking().Where(l => l.ReservationId == id && l.Direction == 1)
                 .Select(l => new FlightInventory(l.DepartureDate, l.Airline, l.FlightCode, l.OriginCity, l.DestinationCity, l.CabinClass)).SingleOrDefaultAsync(cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            foreach (var key in new[] { outboundInventory.LockKey(), returnInventory?.LockKey() ?? outboundInventory.LockKey() }.Distinct().Order())
+            foreach (var key in new[] { outboundInventory.LockKey(), returnInventory?.LockKey() ?? outboundInventory.LockKey(), FlightInventory.UserLockKey(userId) }.Distinct().Order())
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+
+            decimal discount = 0;
+            if (!string.IsNullOrWhiteSpace(request.CampaignId))
+            {
+                var campaign = await campaigns.ForUser(userId, cancellationToken);
+                if (campaign is null || campaign.Id != request.CampaignId || await campaigns.NextAvailable(userId, campaign.Id, cancellationToken) is not null)
+                    return Results.Conflict(new { error = "Kampanya artık kullanılamıyor. Lütfen seçiminizi yenileyin." });
+                var trip = await db.Reservations.AsNoTracking().Where(r => r.Id == id && r.ApplicationUserId == userId)
+                    .Select(r => new CampaignTrip(r.CabinClass, r.Stops, r.Price)).SingleAsync(cancellationToken);
+                var trips = new List<CampaignTrip> { trip };
+                var returnTrip = await db.ReservationLegs.AsNoTracking().Where(l => l.ReservationId == id && l.Direction == 1)
+                    .Select(l => new CampaignTrip(l.CabinClass, l.Stops, l.Price)).SingleOrDefaultAsync(cancellationToken);
+                if (returnTrip is not null) trips.Add(returnTrip);
+                discount = CampaignService.Discount(campaign, trips);
+                if (discount <= 0) return Results.Conflict(new { error = "Kampanya seçilen uçuş için uygun değil." });
+            }
+
+            if (request.TestScenario == "declined")
+            {
+                var paymentTime = DateTimeOffset.UtcNow;
+                var active = await db.Reservations.AnyAsync(r => r.Id == id && r.ApplicationUserId == userId &&
+                    r.Status == ReservationStatus.Pending && r.ExpiresAt > paymentTime, cancellationToken);
+                if (!active) return Results.Conflict(new { error = "Ödeme yapılamadı: rezervasyonun süresi dolmuş veya durumu değişmiş." });
+                return Results.BadRequest(new { error = "Test ödemesi başarısız. Rezervasyon süresi içinde tekrar deneyebilirsin." });
+            }
 
             // The status, owner and deadline are checked by PostgreSQL in the same update.
             // clock_timestamp() is evaluated during the update, including after lock waits.
             var updated = await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE "Reservations"
-                SET "Status" = {(int)ReservationStatus.Confirmed}, "ConfirmedAt" = clock_timestamp()
+                SET "Status" = {(int)ReservationStatus.Confirmed}, "ConfirmedAt" = clock_timestamp(), "CampaignId" = {request.CampaignId}, "DiscountAmount" = {discount}
                 WHERE "Id" = {id} AND "ApplicationUserId" = {userId}
                   AND "Status" = {(int)ReservationStatus.Pending}
                   AND "ExpiresAt" > clock_timestamp()
@@ -263,12 +291,12 @@ public static class ReservationEndpoints
             var returnLeg = await db.ReservationLegs.AsNoTracking().Where(l => l.ReservationId == id && l.Direction == 1)
                 .Select(l => new { l.Price, l.BaggageFee, l.SeatFee }).SingleOrDefaultAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return Results.Ok(new { simulation = true, reservation.Id, status = "confirmed", reservation.ConfirmedAt,
+            return Results.Ok(new { simulation = true, paymentStatus = "approved", reservation.Id, status = "confirmed", reservation.ConfirmedAt,
                 reservation.Price, reservation.ExtraBaggageKg, reservation.BaggageFee, reservation.SeatNumber, reservation.SeatFee,
-                totalPrice = reservation.Price + reservation.BaggageFee.GetValueOrDefault() + reservation.SeatFee.GetValueOrDefault() + (returnLeg?.Price ?? 0) + (returnLeg?.BaggageFee ?? 0) + (returnLeg?.SeatFee ?? 0), currencyAssumption = reservation.Currency, reservation.FlightCode,
+                campaignId = request.CampaignId, discountAmount = discount, totalPrice = reservation.Price + reservation.BaggageFee.GetValueOrDefault() + reservation.SeatFee.GetValueOrDefault() + (returnLeg?.Price ?? 0) + (returnLeg?.BaggageFee ?? 0) + (returnLeg?.SeatFee ?? 0) - discount, currencyAssumption = reservation.Currency, reservation.FlightCode,
                 reservation.OriginCity, reservation.DestinationCity, reservation.DepartureDate });
         }).RequireAuthorization()
-          .WithSummary("Bekleyen simülasyon rezervasyonunu onaylar")
-          .WithDescription("Yalnızca giriş yapan kullanıcının bekleyen ve süresi dolmamış rezervasyonu onaylanır; kayıtlı fiyat korunur.");
+          .WithSummary("Test ödemesini simüle eder ve başarılıysa rezervasyonu onaylar")
+          .WithDescription("Gerçek ödeme alınmaz. Yalnızca test senaryosu gönderilir; kart bilgileri sunucuya iletilmez.");
     }
 }

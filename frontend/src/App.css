@@ -28,6 +28,9 @@ input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padd
 .flight-list { list-style: none; padding: 0; display: grid; gap: 12px; }
 .flight-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; align-items: center; gap: 16px; padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
 .reservation-panel { margin-top: 24px; padding: 20px; border: 1px solid #afc4dc; border-radius: 12px; background: #f4f8fd; }
+.payment-panel { margin-top: 18px; padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; background: white; }
+.payment-panel form { margin-top: 16px; }
+.payment-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .selected-panel { grid-column: 1 / -1; margin-top: 0; }
 .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .reservation-item { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
@@ -55,4 +58,5 @@ input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padd
   .content.with-form .form-card { order: -1; }
   .content { margin-top: 32px; }
   .search-form, .flight-card { grid-template-columns: 1fr; }
+  .payment-fields { grid-template-columns: 1fr; }
 }

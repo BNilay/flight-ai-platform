@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { forgotPassword, getApiHealth, getCurrentUser, login, logout, register, resetPassword } from './api'
 import FlightSearch from './FlightSearch'
 import Reservations from './Reservations'
+import Campaigns from './Campaigns'
 import './App.css'
 
 const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '', isAdult: false }
@@ -124,7 +125,7 @@ function App() {
       <header className="header">
         <div className="brand">FlightAI</div>
         {sessionStatus === 'checking' ? <span>Oturum kontrol ediliyor…</span> : user ? (
-          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView(view === 'search' ? 'reservations' : 'search')}>{view === 'search' ? 'Rezervasyonlarım' : 'Uçuş ara'}</button><button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
+          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView('search')}>Uçuş ara</button><button className="secondary" onClick={() => setView('reservations')}>Rezervasyonlarım</button><button className="secondary" onClick={() => setView('campaigns')}>Kampanyalarım</button><button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
         ) : sessionStatus === 'unavailable' ? <span>Oturum bilgisine ulaşılamadı.</span> : (
           <nav className="account" aria-label="Hesap"><button className="secondary" onClick={() => changeMode('login')}>Giriş yap</button><button onClick={() => changeMode('register')}>Kayıt ol</button></nav>
         )}
@@ -154,7 +155,7 @@ function App() {
         </section>
       )}
       </div>
-      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
+      {view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>

@@ -11,6 +11,7 @@ var connectionString = builder.Configuration.GetConnectionString("FlightAI")
     ?? throw new InvalidOperationException("FlightAI connection string is missing.");
 builder.Services.AddDbContext<FlightAiDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<RankingProfileService>();
+builder.Services.AddScoped<CampaignService>();
 builder.Services.AddHttpClient("route-model", client =>
 {
     client.BaseAddress = new Uri("http://127.0.0.1:8765/");
@@ -74,6 +75,7 @@ app.MapRankingProfileEndpoints();
 app.MapRouteRecommendationEndpoints();
 app.MapReservationEndpoints();
 app.MapDiscoveryEndpoints();
+app.MapCampaignEndpoints();
 app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly? date, string? sort, int? page,
     FlightAiDbContext db, DemoCalendarState calendar, HttpContext context, RankingProfileService profiles,
     CancellationToken cancellationToken) =>

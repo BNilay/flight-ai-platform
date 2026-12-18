@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { confirmReservation, createReservation, getRouteRecommendations, searchFlights } from './api'
+import { createReservation, getRouteRecommendations, searchFlights } from './api'
 import DiscoveryRoutes from './DiscoveryRoutes'
 import SeatPicker from './SeatPicker'
+import PaymentForm from './PaymentForm'
 
 const cities = ['Ahmedabad', 'Bangalore', 'Bhubaneswar', 'Chennai', 'Delhi', 'Goa', 'Guwahati', 'Hyderabad', 'Jaipur', 'Kochi', 'Kolkata', 'Lucknow', 'Mumbai', 'Pune', 'Srinagar']
 const times = { Early_Morning: 'Sabah erken', Morning: 'Sabah', Afternoon: 'Öğleden sonra', Evening: 'Akşam', Night: 'Gece', Late_Night: 'Gece geç' }
@@ -48,8 +49,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
   const [reservation, setReservation] = useState(null)
   const [reservationError, setReservationError] = useState('')
   const [reserving, setReserving] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const [confirmError, setConfirmError] = useState('')
+  const [showPayment, setShowPayment] = useState(false)
   const [clock, setClock] = useState(null)
   const activeRequest = useRef(null)
   const dateInput = useRef(null)
@@ -144,24 +144,12 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       const back = returnFlight && { demoFlightId: returnFlight.id, displayedPrice: returnFlight.price, extraBaggageKg: returnBaggageKg, displayedBaggageFee: baggageFees[returnBaggageKg], seatNumber: returnSeat?.number || null, displayedSeatFee: returnSeat?.fee || 0 }
       const created = await createReservation(selectedFlight, passenger, { extraBaggageKg, displayedBaggageFee: baggageFees[extraBaggageKg] }, { seatNumber: selectedSeat?.number || null, displayedSeatFee: selectedSeat?.fee || 0 }, back)
       setClock(Date.now())
-      setConfirmError('')
+      setShowPayment(false)
       setReservation(created)
       setSelectedFlight(null)
     } catch (err) {
       setReservationError(err.status === 401 ? 'Rezervasyon için yeniden giriş yapmalısın.' : err instanceof TypeError ? 'Bağlantı kesildi. Rezervasyon oluşmuş olabilir; tekrar denemeden önce rezervasyonlarını kontrol et.' : err.message || 'Rezervasyon oluşturulamadı.')
     } finally { setReserving(false) }
-  }
-
-  async function confirm() {
-    if (!reservation || reservation.status !== 'pending' || confirming) return
-    setConfirming(true)
-    setConfirmError('')
-    try {
-      const confirmed = await confirmReservation(reservation.id)
-      setReservation((current) => ({ ...current, ...confirmed }))
-    } catch (err) {
-      setConfirmError(err.status === 401 ? 'Onaylamak için yeniden giriş yapmalısın.' : err instanceof TypeError ? 'Bağlantı kesildi. Onay gerçekleşmiş olabilir; tekrar denemeden önce rezervasyonlarını kontrol et.' : err.message || 'Rezervasyon onaylanamadı.')
-    } finally { setConfirming(false) }
   }
 
   return (
@@ -195,6 +183,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       {reservation && <section ref={reservationPanel} className="reservation-panel" aria-live="polite">
         <h3>{reservation.status === 'confirmed' ? 'Rezervasyon onaylandı' : 'Bekleyen rezervasyon oluşturuldu'}</h3>
         <p>Rezervasyon numarası: {reservation.id} · {reservation.originCity} → {reservation.destinationCity}</p>
+        {reservation.discountAmount > 0 && <p>Kampanya indirimi: −{money(reservation.discountAmount)} {reservation.currencyAssumption}</p>}
         {reservation.returnFlight && <p>Dönüş: {reservation.returnFlight.originCity} → {reservation.returnFlight.destinationCity} · {reservation.returnFlight.departureDate} · Uçuş: {money(reservation.returnFlight.price)} INR · Ek bagaj: {money(reservation.returnFlight.baggageFee)} INR · Koltuk: {reservation.returnFlight.seatNumber || 'Seçilmedi'} ({money(reservation.returnFlight.seatFee)} INR)</p>}
         <p>Uçuş: {money(reservation.price)} {reservation.currencyAssumption} · Ek bagaj: {money(reservation.baggageFee)} {reservation.currencyAssumption} · Koltuk: {money(reservation.seatFee)} {reservation.currencyAssumption} · <strong>Toplam: {money(reservation.totalPrice)} {reservation.currencyAssumption}</strong></p>
         <p>Koltuk: {reservation.seatNumber || 'Seçilmedi'}</p>
@@ -203,8 +192,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
         {reservation.status === 'pending' ? <>
           <p>Durum: Bekliyor. Rezervasyon henüz onaylanmadı.</p>
           {clock !== null && clock >= new Date(reservation.expiresAt).getTime() && <p className="error">Süre dolmuş görünüyor. Kesin durum sunucu tarafından kontrol edilir.</p>}
-          {confirmError && <p className="error" role="alert">{confirmError}</p>}
-          <button type="button" onClick={confirm} disabled={confirming}>{confirming ? 'Onaylanıyor…' : 'Rezervasyonu onayla'}</button>
+          {showPayment ? <PaymentForm reservation={reservation} onCancel={() => setShowPayment(false)} onPaid={(confirmed) => { setReservation((current) => ({ ...current, ...confirmed })); setShowPayment(false) }} /> : <button type="button" onClick={() => setShowPayment(true)}>Ödemeye geç</button>}
         </> : <><p>Durum: Onaylandı. Bu bir simülasyon rezervasyonudur.</p><DiscoveryRoutes key={reservation.id} reservationId={reservation.id} onChoose={chooseRoute} /></>}
       </section>}
       {result && <div className="results" aria-live="polite">

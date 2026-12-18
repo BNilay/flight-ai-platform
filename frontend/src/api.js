@@ -43,6 +43,7 @@ export const getRouteRecommendations = (signal) => request('/api/recommendations
 export const getReservations = (signal) => request('/api/reservations', { signal })
 export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${id}/discovery`, { signal })
 export const getFlightSeats = (id, signal) => request(`/api/flights/${id}/seats`, { signal })
+export const getCampaigns = (id, signal) => request(`/api/campaigns${id ? `?reservationId=${id}` : ''}`, { signal })
 export async function createReservation(flight, passenger, baggage, seat, returnFlight = null) {
   if (returnFlight) {
     let capabilities
@@ -61,11 +62,12 @@ export async function createReservation(flight, passenger, baggage, seat, return
     body: JSON.stringify({ demoFlightId: flight.id, displayedPrice: flight.price, ...baggage, ...seat, ...passenger, passengerGender: passenger.passengerGender || null, returnFlight }),
   })
 }
-export async function confirmReservation(id) {
+export async function payReservation(id, testScenario, campaignId = null) {
   const { token } = await request('/api/auth/csrf')
-  return request(`/api/reservations/${id}/confirm`, {
+  return request(`/api/reservations/${id}/payment`, {
     method: 'POST',
-    headers: { 'X-CSRF-TOKEN': token },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+    body: JSON.stringify({ testScenario, campaignId }),
   })
 }
 export function searchFlights({ origin, destination, date, sort = 'price', page = 1 }, signal) {
