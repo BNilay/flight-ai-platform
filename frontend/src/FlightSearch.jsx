@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { confirmReservation, createReservation, getRouteRecommendations, searchFlights } from './api'
 import DiscoveryRoutes from './DiscoveryRoutes'
+import SeatPicker from './SeatPicker'
 
 const cities = ['Ahmedabad', 'Bangalore', 'Bhubaneswar', 'Chennai', 'Delhi', 'Goa', 'Guwahati', 'Hyderabad', 'Jaipur', 'Kochi', 'Kolkata', 'Lucknow', 'Mumbai', 'Pune', 'Srinagar']
 const times = { Early_Morning: 'Sabah erken', Morning: 'Sabah', Afternoon: 'Öğleden sonra', Evening: 'Akşam', Night: 'Gece', Late_Night: 'Gece geç' }
 const stops = { zero: 'Direkt', one: '1 aktarma', two_or_more: '2 veya daha fazla aktarma' }
 const cabinClasses = { Economy: 'Ekonomi', Business: 'Business' }
+const baggageFees = { 0: 0, 5: 2500, 10: 5000 }
+const money = (value) => new Intl.NumberFormat('tr-TR').format(value)
 
 function formatDuration(hours) {
   const minutes = Math.round(hours * 60)
@@ -33,6 +36,8 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
   const [retryCount, setRetryCount] = useState(0)
   const [selectedFlight, setSelectedFlight] = useState(null)
   const [passenger, setPassenger] = useState({ passengerFirstName: '', passengerLastName: '', passengerBirthDate: '', passengerGender: '', passengerPhone: user?.phone || '', contactEmail: user?.email || '' })
+  const [extraBaggageKg, setExtraBaggageKg] = useState(0)
+  const [selectedSeat, setSelectedSeat] = useState(null)
   const [reservation, setReservation] = useState(null)
   const [reservationError, setReservationError] = useState('')
   const [reserving, setReserving] = useState(false)
@@ -104,7 +109,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
     setReserving(true)
     setReservationError('')
     try {
-      const created = await createReservation(selectedFlight, passenger)
+      const created = await createReservation(selectedFlight, passenger, { extraBaggageKg, displayedBaggageFee: baggageFees[extraBaggageKg] }, { seatNumber: selectedSeat?.number || null, displayedSeatFee: selectedSeat?.fee || 0 })
       setClock(Date.now())
       setConfirmError('')
       setReservation(created)
@@ -155,7 +160,10 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       {reservation && <section ref={reservationPanel} className="reservation-panel" aria-live="polite">
         <h3>{reservation.status === 'confirmed' ? 'Rezervasyon onaylandı' : 'Bekleyen rezervasyon oluşturuldu'}</h3>
         <p>Rezervasyon numarası: {reservation.id} · {reservation.originCity} → {reservation.destinationCity}</p>
-        <p>{new Intl.NumberFormat('tr-TR').format(reservation.price)} {reservation.currencyAssumption} · Son geçerlilik: {new Date(reservation.expiresAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} (İstanbul)</p>
+        <p>Uçuş: {money(reservation.price)} {reservation.currencyAssumption} · Ek bagaj: {money(reservation.baggageFee)} {reservation.currencyAssumption} · Koltuk: {money(reservation.seatFee)} {reservation.currencyAssumption} · <strong>Toplam: {money(reservation.totalPrice)} {reservation.currencyAssumption}</strong></p>
+        <p>Koltuk: {reservation.seatNumber || 'Seçilmedi'}</p>
+        <p>Simülasyon bagaj hakkı: 7 kg kabin + 15 kg kayıtlı bagaj{reservation.extraBaggageKg > 0 ? ` + ${reservation.extraBaggageKg} kg ek kayıtlı bagaj` : ''}.</p>
+        {reservation.status === 'pending' && <p>Son geçerlilik: {new Date(reservation.expiresAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} (İstanbul)</p>}
         {reservation.status === 'pending' ? <>
           <p>Durum: Bekliyor. Rezervasyon henüz onaylanmadı.</p>
           {clock !== null && clock >= new Date(reservation.expiresAt).getTime() && <p className="error">Süre dolmuş görünüyor. Kesin durum sunucu tarafından kontrol edilir.</p>}
@@ -180,7 +188,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
             <div>Kalkış: {times[flight.departure] || flight.departure}<br />Varış: {times[flight.arrival] || flight.arrival}</div>
             <div>{formatDuration(flight.durationHours)} · {stops[flight.stops] || flight.stops}<br />{cabinClasses[flight.cabinClass] || flight.cabinClass}</div>
             <strong>{new Intl.NumberFormat('tr-TR').format(flight.price)} {result.currencyAssumption}</strong>
-            <button type="button" disabled={!isLoggedIn || reserving} onClick={() => { setSelectedFlight(flight); setReservationError('') }}>{isLoggedIn ? 'Uçuşu seç' : 'Giriş gerekli'}</button>
+            <button type="button" disabled={!isLoggedIn || reserving} onClick={() => { setSelectedFlight(flight); setExtraBaggageKg(0); setSelectedSeat(null); setReservationError('') }}>{isLoggedIn ? 'Uçuşu seç' : 'Giriş gerekli'}</button>
             {selectedFlight?.id === flight.id && <section className="reservation-panel selected-panel" aria-labelledby="selection-title">
               <h3 id="selection-title">Seçilen uçuş</h3>
               <p>{selectedFlight.origin} → {selectedFlight.destination} · {selectedFlight.date}</p>
@@ -195,6 +203,16 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
                 <label>Yolcu cep telefonu<input type="tel" required maxLength={30} placeholder="Örn. 0551 123 45 67" value={passenger.passengerPhone} onChange={(e) => setPassenger({ ...passenger, passengerPhone: e.target.value })} /></label>
                 <h4>İletişim bilgileri</h4>
                 <label>E-posta<input type="email" required maxLength={256} value={passenger.contactEmail} onChange={(e) => setPassenger({ ...passenger, contactEmail: e.target.value })} /></label>
+                <h4>Bagaj seçimi</h4>
+                <p className="hint">Simülasyonda bilet fiyatına 7 kg kabin ve 15 kg kayıtlı bagaj dahildir.</p>
+                <label>Ek kayıtlı bagaj<select value={extraBaggageKg} onChange={(e) => setExtraBaggageKg(Number(e.target.value))}>
+                  <option value={0}>Ek bagaj istemiyorum · 0 INR</option>
+                  <option value={5}>+5 kg · 2.500 INR</option>
+                  <option value={10}>+10 kg · 5.000 INR</option>
+                </select></label>
+                <SeatPicker key={selectedFlight.id} flight={selectedFlight} selected={selectedSeat} onChange={setSelectedSeat} />
+                <p>Uçuş: {money(selectedFlight.price)} INR · Ek bagaj: {money(baggageFees[extraBaggageKg])} INR · Koltuk: {money(selectedSeat?.fee || 0)} INR · <strong>Toplam: {money(selectedFlight.price + baggageFees[extraBaggageKg] + (selectedSeat?.fee || 0))} INR</strong></p>
+                <p className="hint">Bagaj hakları ve ücretleri simülasyon için belirlenmiştir.</p>
                 {reservationError && <p className="error" role="alert">{reservationError}</p>}
                 <div className="account"><button type="submit" disabled={reserving}>{reserving ? 'Oluşturuluyor…' : 'Rezervasyon oluştur'}</button><button type="button" className="secondary" disabled={reserving} onClick={() => setSelectedFlight(null)}>Vazgeç</button></div>
               </form>

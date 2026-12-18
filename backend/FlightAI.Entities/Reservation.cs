@@ -27,6 +27,11 @@ public sealed class Reservation
     public string? PassengerGender { get; set; }
     public string? PassengerPhone { get; set; }
     public string? ContactEmail { get; set; }
+    // Nullable for reservations created before simulated baggage was introduced.
+    public int? ExtraBaggageKg { get; set; }
+    public decimal? BaggageFee { get; set; }
+    public string? SeatNumber { get; set; }
+    public decimal? SeatFee { get; set; }
 
     // Snapshot of what was shown when the pending reservation was created.
     public decimal Price { get; set; }

@@ -42,12 +42,13 @@ export const resetPassword = (details) => authPost('reset-password', details)
 export const getRouteRecommendations = (signal) => request('/api/recommendations/routes', { signal })
 export const getReservations = (signal) => request('/api/reservations', { signal })
 export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${id}/discovery`, { signal })
-export async function createReservation(flight, passenger) {
+export const getFlightSeats = (id, signal) => request(`/api/flights/${id}/seats`, { signal })
+export async function createReservation(flight, passenger, baggage, seat) {
   const { token } = await request('/api/auth/csrf')
   return request('/api/reservations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-    body: JSON.stringify({ demoFlightId: flight.id, displayedPrice: flight.price, ...passenger, passengerGender: passenger.passengerGender || null }),
+    body: JSON.stringify({ demoFlightId: flight.id, displayedPrice: flight.price, ...baggage, ...seat, ...passenger, passengerGender: passenger.passengerGender || null }),
   })
 }
 export async function confirmReservation(id) {

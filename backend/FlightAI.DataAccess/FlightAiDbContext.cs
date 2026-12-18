@@ -52,6 +52,7 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
             reservation.Property(x => x.PassengerLastName).HasMaxLength(100);
             reservation.Property(x => x.PassengerGender).HasMaxLength(30);
             reservation.Property(x => x.PassengerPhone).HasMaxLength(30);
+            reservation.Property(x => x.SeatNumber).HasMaxLength(3);
             reservation.Property(x => x.ContactEmail).HasMaxLength(256);
             reservation.HasOne(x => x.ApplicationUser).WithMany()
                 .HasForeignKey(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Restrict);

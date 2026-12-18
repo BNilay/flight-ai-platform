@@ -218,6 +218,9 @@ namespace FlightAI.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("BaggageFee")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("CabinClass")
                         .IsRequired()
                         .HasColumnType("text");
@@ -256,6 +259,9 @@ namespace FlightAI.DataAccess.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("ExtraBaggageKg")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FlightCode")
                         .IsRequired()
                         .HasColumnType("text");
@@ -285,6 +291,13 @@ namespace FlightAI.DataAccess.Migrations
 
                     b.Property<decimal>("Price")
                         .HasColumnType("numeric");
+
+                    b.Property<decimal?>("SeatFee")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("SeatNumber")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
