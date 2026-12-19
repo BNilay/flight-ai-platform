@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getAdminOverview } from './api'
+import AdminReservations from './AdminReservations'
 
 export default function AdminOverview() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [view, setView] = useState('overview')
   useEffect(() => {
     const controller = new AbortController()
     getAdminOverview(controller.signal).then(setData)
@@ -11,6 +13,7 @@ export default function AdminOverview() {
     return () => controller.abort()
   }, [])
   const number = (value) => new Intl.NumberFormat('tr-TR').format(value)
+  if (view === 'reservations') return <AdminReservations onBack={() => setView('overview')} />
   return <section className="search-section" aria-labelledby="admin-overview-title">
     <h2 id="admin-overview-title">Yönetim · Genel bakış</h2>
     {error && <p className="error" role="alert">{error}</p>}
@@ -18,6 +21,7 @@ export default function AdminOverview() {
     {data && <>
       <p>{data.role === 'GeneralAdmin' ? 'Genel admin · Tüm sistem' : `Havayolu yöneticisi · ${data.airline}`}</p>
       <p className="hint">Bu veriler simülasyon kayıtlarına aittir.</p>
+      <button type="button" className="secondary" onClick={() => setView('reservations')}>Rezervasyonları görüntüle</button>
       <div className="admin-metrics">
         {data.userCount != null && <div><span>Kayıtlı kullanıcı</span><strong>{number(data.userCount)}</strong></div>}
         {data.flightOfferCount != null && <div><span>Önümüzdeki 49 günlük uçuş teklifi</span><strong>{number(data.flightOfferCount)}</strong></div>}

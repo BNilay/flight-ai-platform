@@ -36,6 +36,8 @@ input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padd
 .admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
 .admin-metrics div { display: grid; gap: 8px; padding: 16px; border: 1px solid #dbe7f6; border-radius: 12px; background: #f4f8fd; }
 .admin-metrics strong { color: #102b50; font-size: 1.5rem; }
+.admin-filters { margin-top: 18px; }
+.admin-leg { margin-top: 12px; padding: 12px; background: #f4f8fd; border-radius: 8px; }
 .reservation-item { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
 .reservation-status { padding: 5px 10px; border-radius: 99px; background: #e7edf5; font-size: .9rem; }
 .reservation-status.confirmed { background: #dff4e8; color: #17603c; }
