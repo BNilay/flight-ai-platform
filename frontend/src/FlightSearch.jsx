@@ -3,8 +3,27 @@ import { createReservation, getRouteRecommendations, searchFlights } from './api
 import DiscoveryRoutes from './DiscoveryRoutes'
 import SeatPicker from './SeatPicker'
 import PaymentForm from './PaymentForm'
+import mumbaiImage from './assets/mumbai.jpg'
+import delhiImage from './assets/delhi.jpg'
+import bangaloreImage from './assets/bangalore.jpg'
+import ahmedabadImage from './assets/ahmedabad.jpg'
+import bhubaneswarImage from './assets/bhubaneswar.jpg'
+import chennaiImage from './assets/chennai.jpg'
+import goaImage from './assets/goa.jpg'
+import guwahatiImage from './assets/guwahati.jpg'
+import hyderabadImage from './assets/hyderabad.jpg'
+import jaipurImage from './assets/jaipur.jpg'
+import kochiImage from './assets/kochi.jpg'
+import kolkataImage from './assets/kolkata.jpg'
+import lucknowImage from './assets/lucknow.jpg'
+import puneImage from './assets/pune.jpg'
+import srinagarImage from './assets/srinagar.jpg'
 
 const cities = ['Ahmedabad', 'Bangalore', 'Bhubaneswar', 'Chennai', 'Delhi', 'Goa', 'Guwahati', 'Hyderabad', 'Jaipur', 'Kochi', 'Kolkata', 'Lucknow', 'Mumbai', 'Pune', 'Srinagar']
+const destinationImages = { Ahmedabad: ahmedabadImage, Bangalore: bangaloreImage, Bhubaneswar: bhubaneswarImage,
+  Chennai: chennaiImage, Delhi: delhiImage, Goa: goaImage, Guwahati: guwahatiImage, Hyderabad: hyderabadImage,
+  Jaipur: jaipurImage, Kochi: kochiImage, Kolkata: kolkataImage, Lucknow: lucknowImage, Mumbai: mumbaiImage,
+  Pune: puneImage, Srinagar: srinagarImage }
 const times = { Early_Morning: 'Sabah erken', Morning: 'Sabah', Afternoon: 'Öğleden sonra', Evening: 'Akşam', Night: 'Gece', Late_Night: 'Gece geç' }
 const stops = { zero: 'Direkt', one: '1 aktarma', two_or_more: '2 veya daha fazla aktarma' }
 const cabinClasses = { Economy: 'Ekonomi', Business: 'Business' }
@@ -115,7 +134,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
     if (form.date < istanbulDate(1) || form.date > istanbulDate(49)) { setError('Yarından başlayarak 49 gün içinde bir tarih seçin.'); return }
     if (tripType === 'roundtrip' && (!returnDate || returnDate < form.date || returnDate > istanbulDate(49))) { setError('Dönüş tarihi gidiş tarihiyle aynı veya daha sonra olmalıdır.'); return }
     setItinerary({ ...form, tripType, returnDate })
-    loadFlights({ ...form, sort: 'price' })
+    loadFlights({ ...form, sort: isLoggedIn ? 'personalized' : 'price' })
   }
 
   function selectFlight(flight) {
@@ -124,7 +143,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       setOutboundFlight(flight)
       setSelectedFlight(null)
       setReturnFlight(null)
-      loadFlights({ origin: itinerary.destination, destination: itinerary.origin, date: itinerary.returnDate, sort: 'price' })
+      loadFlights({ origin: itinerary.destination, destination: itinerary.origin, date: itinerary.returnDate, sort: submitted?.sort || (isLoggedIn ? 'personalized' : 'price') })
       return
     }
     setSelectedFlight(outboundFlight || flight)
@@ -147,6 +166,7 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       setShowPayment(false)
       setReservation(created)
       setSelectedFlight(null)
+      setResult(null)
     } catch (err) {
       setReservationError(err.status === 401 ? 'Rezervasyon için yeniden giriş yapmalısın.' : err instanceof TypeError ? 'Bağlantı kesildi. Rezervasyon oluşmuş olabilir; tekrar denemeden önce rezervasyonlarını kontrol et.' : err.message || 'Rezervasyon oluşturulamadı.')
     } finally { setReserving(false) }
@@ -155,16 +175,6 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
   return (
     <section className="search-section" aria-labelledby="search-title">
       <h2 id="search-title">Uçuş ara</h2>
-      {isLoggedIn && <div className="recommendations" aria-labelledby="recommendations-title">
-        <h3 id="recommendations-title">Sana önerilen rotalar</h3>
-        {recommendationsLoading && <p role="status">Öneriler hazırlanıyor…</p>}
-        {recommendationError && <><p className="error" role="status">{recommendationError}</p><button type="button" className="secondary" onClick={() => { setRecommendationError(''); setRecommendationsLoading(true); setRetryCount((count) => count + 1) }}>Tekrar dene</button></>}
-        {recommendations && !recommendationsLoading && <>
-          <p className="hint">{recommendations.method === 'popular_routes' ? 'Keşfedebileceğin popüler rotalar.' : 'Geçmişine göre keşfedebileceğin rotalar.'} Bir rota seçip tarihini belirleyebilirsin.</p>
-          {recommendations.recommendations.length === 0 ? <p>Şu anda önerilecek rota bulunamadı.</p> : <div className="route-list">{recommendations.recommendations.map((route) => <button type="button" className="secondary" key={`${route.origin}-${route.destination}`} onClick={() => chooseRoute(route)}>{route.origin} → {route.destination}</button>)}</div>}
-          <p className="hint">Öneriler, seçtiğin tarihte uçuş bulunduğunu garanti etmez.</p>
-        </>}
-      </div>}
       <form className="search-form" onSubmit={submit}>
         <label>Yolculuk türü<select value={tripType} onChange={(e) => setTripType(e.target.value)}><option value="oneway">Tek yön</option><option value="roundtrip">Gidiş-dönüş</option></select></label>
         <label>Kalkış şehri<select required value={form.origin} onChange={(e) => setForm({ ...form, origin: e.target.value })}>
@@ -178,6 +188,17 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
         <button type="submit" disabled={loading}>{loading ? 'Aranıyor…' : 'Uçuş ara'}</button>
       </form>
       <p className="hint">Yarından başlayarak 49 gün içindeki uçuşları arayabilirsin.</p>
+      {isLoggedIn && <div className="recommendations" aria-labelledby="recommendations-title">
+        <p className="recommendations-eyebrow">YENİ YERLER KEŞFET</p>
+        <h3 id="recommendations-title">Sana önerilen rotalar</h3>
+        {recommendationsLoading && <p role="status">Öneriler hazırlanıyor…</p>}
+        {recommendationError && <><p className="error" role="status">{recommendationError}</p><button type="button" className="secondary" onClick={() => { setRecommendationError(''); setRecommendationsLoading(true); setRetryCount((count) => count + 1) }}>Tekrar dene</button></>}
+        {recommendations && !recommendationsLoading && <>
+          <p className="hint">{recommendations.method === 'popular_routes' ? 'Keşfedebileceğin popüler rotalar.' : 'Geçmişine göre keşfedebileceğin rotalar.'} Bir rota seçip tarihini belirleyebilirsin.</p>
+          {recommendations.recommendations.length === 0 ? <p>Şu anda önerilecek rota bulunamadı.</p> : <div className="route-list">{recommendations.recommendations.map((route) => <button type="button" className="secondary route-card" key={`${route.origin}-${route.destination}`} onClick={() => chooseRoute(route)}>{destinationImages[route.destination] && <img className="route-card-image" src={destinationImages[route.destination]} alt="" />}<span className="route-card-content"><span className="route-card-label">ROTAYI KEŞFET <span aria-hidden="true">↗</span></span><span className="route-card-cities"><span>{route.origin}</span><span aria-hidden="true">→</span><span>{route.destination}</span></span></span></button>)}</div>}
+          <p className="hint">Öneriler, seçtiğin tarihte uçuş bulunduğunu garanti etmez.</p>
+        </>}
+      </div>}
       {error && <p className="error" role="alert">{error}</p>}
       {loading && <p role="status">Uçuşlar aranıyor…</p>}
       {reservation && <section ref={reservationPanel} className="reservation-panel" aria-live="polite">
@@ -197,39 +218,53 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
       </section>}
       {result && <div className="results" aria-live="polite">
         {itinerary?.tripType === 'roundtrip' && <h3>{outboundFlight ? 'Dönüş uçuşunu seç' : 'Gidiş uçuşunu seç'}</h3>}
-        {outboundFlight && <><p>Seçilen gidiş: {outboundFlight.origin} → {outboundFlight.destination} · {outboundFlight.date} · {outboundFlight.flightCode}</p><button type="button" className="secondary" onClick={() => { setOutboundFlight(null); setReturnFlight(null); setSelectedFlight(null); loadFlights({ origin: itinerary.origin, destination: itinerary.destination, date: itinerary.date, sort: 'price' }) }}>Gidiş seçimini değiştir</button></>}
+        {outboundFlight && <><p>Seçilen gidiş: {outboundFlight.origin} → {outboundFlight.destination} · {outboundFlight.date} · {outboundFlight.flightCode}</p><button type="button" className="secondary" onClick={() => { setOutboundFlight(null); setReturnFlight(null); setSelectedFlight(null); loadFlights({ origin: itinerary.origin, destination: itinerary.destination, date: itinerary.date, sort: submitted?.sort || (isLoggedIn ? 'personalized' : 'price') }) }}>Gidiş seçimini değiştir</button></>}
         <h3>{submitted.origin} → {submitted.destination} · {submitted.date}</h3>
         {result.total === 0 ? <p>Bu tarih ve rota için uçuş bulunamadı.</p> : <>
           <p>{result.total} uçuş bulundu. Fiyatlar {result.currencyAssumption} cinsindendir.</p>
-          <label className="sort-control">Sıralama
+          {!selectedFlight && <label className="sort-control">Sıralama
             <select value={result.sort} onChange={(event) => loadFlights({ ...submitted, sort: event.target.value })}>
               <option value="price">En ucuz</option>
               <option value="duration">En kısa</option>
               <option value="personalized" disabled={!isLoggedIn}>Sana özel{isLoggedIn ? '' : ' (giriş gerekli)'}</option>
             </select>
-          </label>
+          </label>}
           {result.ordering === 'price_fallback' && <p className="hint">Henüz yeterli geçmişin olmadığı için uçuşlar fiyata göre sıralandı.</p>}
-          <ul className="flight-list">{result.flights.map(flight => <li key={flight.id} className="flight-card">
-            <div><strong>{flight.airline}</strong> · {flight.flightCode}<br /><span>{flight.origin} → {flight.destination}</span></div>
-            <div>Kalkış: {times[flight.departure] || flight.departure}<br />Varış: {times[flight.arrival] || flight.arrival}</div>
-            <div>{formatDuration(flight.durationHours)} · {stops[flight.stops] || flight.stops}<br />{cabinClasses[flight.cabinClass] || flight.cabinClass}</div>
-            <strong>{new Intl.NumberFormat('tr-TR').format(flight.price)} {result.currencyAssumption}</strong>
-            <button type="button" disabled={!isLoggedIn || reserving} onClick={() => selectFlight(flight)}>{isLoggedIn ? 'Uçuşu seç' : 'Giriş gerekli'}</button>
+          <ul className="flight-list">{result.flights.filter(flight => !selectedFlight || flight.id === (returnFlight?.id || selectedFlight.id)).map(flight => <li key={flight.id} className="flight-card">
+            <div className="flight-details">
+              <p className="flight-airline"><strong>{flight.airline.replaceAll('_', ' ')}</strong><span>{flight.flightCode}</span></p>
+              <div className="flight-route">
+                <div><span className="flight-label">Kalkış</span><strong>{flight.origin}</strong><span>{times[flight.departure] || flight.departure}</span></div>
+                <div className="flight-route-line" aria-hidden="true">→</div>
+                <div><span className="flight-label">Varış</span><strong>{flight.destination}</strong><span>{times[flight.arrival] || flight.arrival}</span></div>
+              </div>
+              <p className="flight-features"><span>{formatDuration(flight.durationHours)}</span><span>{stops[flight.stops] || flight.stops}</span><span>{cabinClasses[flight.cabinClass] || flight.cabinClass}</span></p>
+            </div>
+            <div className="flight-action"><span className="flight-label">Bilet fiyatı</span><strong>{new Intl.NumberFormat('tr-TR').format(flight.price)} {result.currencyAssumption}</strong>
+              {!selectedFlight && <button type="button" disabled={!isLoggedIn || reserving} onClick={() => selectFlight(flight)}>{isLoggedIn ? 'Uçuşu seç' : 'Giriş gerekli'}</button>}
+            </div>
             {selectedFlight && (returnFlight?.id || selectedFlight.id) === flight.id && <section className="reservation-panel selected-panel" aria-labelledby="selection-title">
               <h3 id="selection-title">Seçilen uçuş</h3>
               <p>{selectedFlight.origin} → {selectedFlight.destination} · {selectedFlight.date}</p>
               <p>{selectedFlight.airline} · {selectedFlight.flightCode} · {new Intl.NumberFormat('tr-TR').format(selectedFlight.price)} INR</p>
               {returnFlight && <p>Dönüş: {returnFlight.origin} → {returnFlight.destination} · {returnFlight.date} · {returnFlight.airline} · {returnFlight.flightCode} · {money(returnFlight.price)} INR</p>}
               <p>Bu işlem simülasyon için 10 dakika geçerli bekleyen bir rezervasyon oluşturur.</p>
-              <form onSubmit={reserve}>
+              <form className="booking-form" onSubmit={reserve}>
+                <div className="booking-section">
                 <h4>Yolcu bilgileri</h4>
+                <div className="booking-fields">
                 <label>Ad<input required maxLength={100} value={passenger.passengerFirstName} onChange={(e) => setPassenger({ ...passenger, passengerFirstName: e.target.value })} /></label>
                 <label>Soyad<input required maxLength={100} value={passenger.passengerLastName} onChange={(e) => setPassenger({ ...passenger, passengerLastName: e.target.value })} /></label>
                 <label>Doğum tarihi<input type="date" required min="1900-01-01" max={istanbulDate(0)} value={passenger.passengerBirthDate} onChange={(e) => setPassenger({ ...passenger, passengerBirthDate: e.target.value })} /></label>
                 <label>Cinsiyet (isteğe bağlı)<select value={passenger.passengerGender} onChange={(e) => setPassenger({ ...passenger, passengerGender: e.target.value })}><option value="">Seçiniz</option><option value="female">Kadın</option><option value="male">Erkek</option><option value="other">Diğer</option><option value="prefer_not_to_say">Belirtmek istemiyorum</option></select></label>
                 <label>Yolcu cep telefonu<input type="tel" required maxLength={30} placeholder="Örn. 0551 123 45 67" value={passenger.passengerPhone} onChange={(e) => setPassenger({ ...passenger, passengerPhone: e.target.value })} /></label>
+                </div>
+                </div>
+                <div className="booking-section">
                 <h4>İletişim bilgileri</h4>
                 <label>E-posta<input type="email" required maxLength={256} value={passenger.contactEmail} onChange={(e) => setPassenger({ ...passenger, contactEmail: e.target.value })} /></label>
+                </div>
+                <div className="booking-section">
                 <h4>{returnFlight ? 'Gidiş bagaj ve koltuk seçimi' : 'Bagaj seçimi'}</h4>
                 <p className="hint">Simülasyonda bilet fiyatına 7 kg kabin ve 15 kg kayıtlı bagaj dahildir.</p>
                 <label>Ek kayıtlı bagaj<select value={extraBaggageKg} onChange={(e) => setExtraBaggageKg(Number(e.target.value))}>
@@ -238,17 +273,21 @@ export default function FlightSearch({ isLoggedIn, user, initialRoute }) {
                   <option value={10}>+10 kg · 5.000 INR</option>
                 </select></label>
                 <SeatPicker key={selectedFlight.id} flight={selectedFlight} selected={selectedSeat} onChange={setSelectedSeat} />
-                {returnFlight && <><h4>Dönüş bagaj ve koltuk seçimi</h4><label>Dönüş için ek kayıtlı bagaj<select value={returnBaggageKg} onChange={(e) => setReturnBaggageKg(Number(e.target.value))}><option value={0}>Ek bagaj istemiyorum · 0 INR</option><option value={5}>+5 kg · 2.500 INR</option><option value={10}>+10 kg · 5.000 INR</option></select></label><SeatPicker key={returnFlight.id} flight={returnFlight} selected={returnSeat} onChange={setReturnSeat} /></>}
+                </div>
+                {returnFlight && <div className="booking-section"><h4>Dönüş bagaj ve koltuk seçimi</h4><label>Dönüş için ek kayıtlı bagaj<select value={returnBaggageKg} onChange={(e) => setReturnBaggageKg(Number(e.target.value))}><option value={0}>Ek bagaj istemiyorum · 0 INR</option><option value={5}>+5 kg · 2.500 INR</option><option value={10}>+10 kg · 5.000 INR</option></select></label><SeatPicker key={returnFlight.id} flight={returnFlight} selected={returnSeat} onChange={setReturnSeat} /></div>}
+                <div className="price-summary">
+                <h4>Fiyat özeti</h4>
                 <p>Gidiş: {money(selectedFlight.price)} INR · Ek bagaj: {money(baggageFees[extraBaggageKg])} INR · Koltuk: {money(selectedSeat?.fee || 0)} INR</p>
                 {returnFlight && <p>Dönüş: {money(returnFlight.price)} INR · Ek bagaj: {money(baggageFees[returnBaggageKg])} INR · Koltuk: {money(returnSeat?.fee || 0)} INR</p>}
                 <p><strong>Toplam: {money(selectedFlight.price + baggageFees[extraBaggageKg] + (selectedSeat?.fee || 0) + (returnFlight?.price || 0) + (returnFlight ? baggageFees[returnBaggageKg] + (returnSeat?.fee || 0) : 0))} INR</strong></p>
                 <p className="hint">Bagaj hakları ve ücretleri simülasyon için belirlenmiştir.</p>
+                </div>
                 {reservationError && <p className="error" role="alert">{reservationError}</p>}
                 <div className="account"><button type="submit" disabled={reserving}>{reserving ? 'Oluşturuluyor…' : 'Rezervasyon oluştur'}</button><button type="button" className="secondary" disabled={reserving} onClick={() => setSelectedFlight(null)}>Vazgeç</button></div>
               </form>
             </section>}
           </li>)}</ul>
-          {result.totalPages > 1 && <nav className="pagination" aria-label="Uçuş sonuçları sayfaları">
+          {!selectedFlight && result.totalPages > 1 && <nav className="pagination" aria-label="Uçuş sonuçları sayfaları">
             <button type="button" className="secondary" disabled={result.page <= 1} onClick={() => loadFlights(submitted, result.page - 1)}>Önceki</button>
             <span>Sayfa {result.page} / {result.totalPages}</span>
             <button type="button" className="secondary" disabled={result.page >= result.totalPages} onClick={() => loadFlights(submitted, result.page + 1)}>Sonraki</button>

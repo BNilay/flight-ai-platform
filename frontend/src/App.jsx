@@ -133,12 +133,14 @@ function App() {
   return (
     <main className="page">
       <header className="header">
-        <div className="brand">FlightAI</div>
+        <div className="header-inner">
+        <button type="button" className="brand" onClick={() => { setView('search'); setDiscoveryRoute(null); changeMode(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>FlightAI</button>
         {sessionStatus === 'checking' ? <span>Oturum kontrol ediliyor…</span> : user ? (
           <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView('search')}>Uçuş ara</button><button className="secondary" onClick={() => setView('reservations')}>Rezervasyonlarım</button><button className="secondary" onClick={() => setView('campaigns')}>Kampanyalarım</button>{adminAccess && <button className="secondary" onClick={() => setView('admin')}>Admin paneli</button>}<button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
         ) : sessionStatus === 'unavailable' ? <span>Oturum bilgisine ulaşılamadı.</span> : (
           <nav className="account" aria-label="Hesap"><button className="secondary" onClick={() => changeMode('login')}>Giriş yap</button><button onClick={() => changeMode('register')}>Kayıt ol</button></nav>
         )}
+        </div>
       </header>
       <div className={`content ${mode && (!user || mode === 'reset') ? 'with-form' : ''}`}>
       <section className="card">
@@ -149,7 +151,9 @@ function App() {
       </section>
       {mode && (!user || mode === 'reset') && (
         <section className="form-card" aria-labelledby="auth-title">
+          <p className="auth-eyebrow">FLIGHTAI HESABI</p>
           <h2 id="auth-title">{({ register: 'Hesap oluştur', login: 'Giriş yap', forgot: 'Şifremi unuttum', reset: 'Yeni parola belirle' })[mode]}</h2>
+          <p className="auth-description">{({ register: 'Bilgilerini girerek yolculuğunu planlamaya başla.', login: 'Rezervasyonlarına ve sana özel önerilere ulaş.', forgot: 'Hesabına kayıtlı e-posta adresini gir.', reset: 'Hesabın için yeni bir parola oluştur.' })[mode]}</p>
           {mode === 'forgot' && <p>Yerel testte bağlantı, hesap mevcutsa API terminalinde gösterilir.</p>}
           <form onSubmit={submit}>
             {fields.filter(([name]) => mode === 'register' || (mode === 'login' && (name === 'email' || name === 'password')) || (mode === 'forgot' && name === 'email') || (mode === 'reset' && name === 'password')).map(([name, label, type, autocomplete]) => (
@@ -159,13 +163,15 @@ function App() {
             {(mode === 'register' || mode === 'reset') && <p className="hint">Parola en az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam içermelidir.</p>}
             {mode === 'register' && <label className="checkbox-label"><input type="checkbox" required checked={form.isAdult} onChange={(event) => setForm({ ...form, isAdult: event.target.checked })} />18 yaşında veya daha büyük olduğumu beyan ediyorum.</label>}
             {mode === 'login' && <button type="button" className="text-button" onClick={() => changeMode('forgot')}>Şifremi unuttum</button>}
-            <button type="submit" disabled={busy}>{busy ? 'İşleniyor…' : ({ register: 'Kayıt ol', login: 'Giriş yap', forgot: 'Bağlantı oluştur', reset: 'Parolayı değiştir' })[mode]}</button>
+            <button type="submit" className="auth-submit" disabled={busy}>{busy ? 'İşleniyor…' : ({ register: 'Kayıt ol', login: 'Giriş yap', forgot: 'Bağlantı oluştur', reset: 'Parolayı değiştir' })[mode]}</button>
             {mode === 'forgot' && <button type="button" className="text-button" onClick={() => changeMode('login')}>Girişe dön</button>}
           </form>
+          {(mode === 'login' || mode === 'register') && <p className="auth-switch">{mode === 'login' ? 'Henüz hesabın yok mu?' : 'Zaten hesabın var mı?'} <button type="button" className="text-button" onClick={() => changeMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Kayıt ol' : 'Giriş yap'}</button></p>}
+          <p className="auth-home"><button type="button" className="text-button" onClick={() => { changeMode(null); setView('search') }}>Ana sayfaya dön</button></p>
         </section>
       )}
       </div>
-      {view === 'admin' && user ? <AdminOverview key={user.id} /> : view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />}
+      {!(mode && (!user || mode === 'reset')) && (view === 'admin' && user ? <AdminOverview key={user.id} /> : view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />)}
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>

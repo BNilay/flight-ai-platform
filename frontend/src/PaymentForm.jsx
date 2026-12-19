@@ -47,9 +47,11 @@ export default function PaymentForm({ reservation, onPaid, onCancel }) {
 
   return <section className="payment-panel" aria-label="Test ödemesi">
     <h4>Ödeme simülasyonu</h4>
+    <div className="price-summary payment-summary">
     <p>İndirimsiz tutar: {new Intl.NumberFormat('tr-TR').format(reservation.totalPrice)} {reservation.currencyAssumption}</p>
     {selected && <p>Kampanya indirimi: −{new Intl.NumberFormat('tr-TR').format(selected.discountAmount)} {reservation.currencyAssumption}</p>}
     <p><strong>Ödenecek tutar: {new Intl.NumberFormat('tr-TR').format(reservation.totalPrice - (selected?.discountAmount || 0))} {reservation.currencyAssumption}</strong></p>
+    </div>
     {campaignError && <p className="error" role="status">{campaignError}</p>}
     {!campaignError && campaigns === null && <p>Kampanyalar kontrol ediliyor…</p>}
     {campaigns?.length === 0 && <p>Kampanyanız bulunmamaktadır.</p>}
