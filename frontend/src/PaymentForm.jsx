@@ -53,7 +53,7 @@ export default function PaymentForm({ reservation, onPaid, onCancel }) {
     {campaignError && <p className="error" role="status">{campaignError}</p>}
     {!campaignError && campaigns === null && <p>Kampanyalar kontrol ediliyor…</p>}
     {campaigns?.length === 0 && <p>Kampanyanız bulunmamaktadır.</p>}
-    {campaigns?.length > 0 && <label>Kampanya seç<select value={campaignId} onChange={(e) => setCampaignId(e.target.value)}><option value="">Kampanya kullanma</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id} disabled={!campaign.available || !campaign.applicable}>{campaign.name}{!campaign.available ? ` · Tekrar kullanım: ${new Date(campaign.nextAvailableAt).toLocaleDateString('tr-TR')}` : !campaign.applicable ? ' · Uçuşa uygun değil' : ''}</option>)}</select></label>}
+    {campaigns?.length > 0 && <label>Kampanya seç<select value={campaignId} onChange={(e) => setCampaignId(e.target.value)}><option value="">Kampanya kullanma</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id} disabled={!campaign.available || !campaign.applicable}>{campaign.name} · %{campaign.percent}{!campaign.available ? ` · Tekrar kullanım: ${new Date(campaign.nextAvailableAt).toLocaleDateString('tr-TR')}` : !campaign.applicable ? ' · Uçuşa uygun değil' : ''}</option>)}</select></label>}
     <p className="hint">Gerçek ödeme alınmaz. Gerçek kart bilgilerini kullanma; yalnızca aşağıdaki test numaraları geçerlidir.</p>
     <p className="hint">Başarılı: 1111 1111 1111 1111 · Başarısız: 2222 2222 2222 2222</p>
     <form onSubmit={submit} autoComplete="off">

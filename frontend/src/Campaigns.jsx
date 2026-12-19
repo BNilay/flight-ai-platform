@@ -15,6 +15,6 @@ export default function Campaigns() {
     {error && <p className="error" role="alert">{error}</p>}
     {!error && campaigns === null && <p>Kampanyalar yükleniyor…</p>}
     {campaigns?.length === 0 && <p>Kampanyanız bulunmamaktadır.</p>}
-    {campaigns?.map((campaign) => <div className="reservation-panel" key={campaign.id}><strong>{campaign.name}</strong><p>{campaign.available ? 'Ödeme sırasında uygun uçuşlarda kullanabilirsin.' : `Tekrar kullanım: ${new Date(campaign.nextAvailableAt).toLocaleDateString('tr-TR')}`}</p><p className="hint">Kampanya başarıyla kullanıldıktan 30 gün sonra yeniden kullanılabilir.</p></div>)}
+    {campaigns?.map((campaign) => <div className="reservation-panel" key={campaign.id}><strong>{campaign.name} · %{campaign.percent}</strong><p>{campaign.available ? 'Ödeme sırasında uygun uçuşlarda kullanabilirsin.' : `Tekrar kullanım: ${new Date(campaign.nextAvailableAt).toLocaleDateString('tr-TR')}`}</p><p className="hint">Kampanya başarıyla kullanıldıktan 30 gün sonra yeniden kullanılabilir.</p></div>)}
   </section>
 }

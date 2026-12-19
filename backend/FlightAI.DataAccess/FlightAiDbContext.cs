@@ -14,10 +14,33 @@ public sealed class FlightAiDbContext(DbContextOptions<FlightAiDbContext> option
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<ReservationLeg> ReservationLegs => Set<ReservationLeg>();
     public DbSet<SyntheticPurchase> SyntheticPurchases => Set<SyntheticPurchase>();
+    public DbSet<CampaignDefinition> CampaignDefinitions => Set<CampaignDefinition>();
+    public DbSet<ReservationCampaign> ReservationCampaigns => Set<ReservationCampaign>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<CampaignDefinition>(campaign =>
+        {
+            campaign.HasKey(x => x.Id);
+            campaign.Property(x => x.Id).HasMaxLength(100);
+            campaign.Property(x => x.Name).HasMaxLength(200);
+            campaign.Property(x => x.Condition).HasMaxLength(20);
+            campaign.Property(x => x.Airline).HasMaxLength(100);
+            campaign.ToTable(t => { t.HasCheckConstraint("CK_Campaign_Percent", "\"Percent\" BETWEEN 1 AND 100"); t.HasCheckConstraint("CK_Campaign_Segment", "\"Segment\" BETWEEN 0 AND 3"); });
+            campaign.HasData(
+                new CampaignDefinition { Id = "economy10", Name = "Ekonomi uçuşlarına özel indirim", Segment = 0, Percent = 10, Condition = "economy", Active = true },
+                new CampaignDefinition { Id = "direct8", Name = "Direkt uçuşlara özel indirim", Segment = 1, Percent = 8, Condition = "direct", Active = true },
+                new CampaignDefinition { Id = "business10", Name = "Business uçuşlarına özel indirim", Segment = 2, Percent = 10, Condition = "business", Active = true },
+                new CampaignDefinition { Id = "frequent8", Name = "Sık seyahat edenlere indirim", Segment = 3, Percent = 8, Condition = "all", Active = true });
+        });
+        modelBuilder.Entity<ReservationCampaign>(snapshot =>
+        {
+            snapshot.HasKey(x => new { x.ReservationId, x.CampaignId });
+            snapshot.Property(x => x.CampaignId).HasMaxLength(100);
+            snapshot.Property(x => x.Name).HasMaxLength(200);
+            snapshot.HasOne<Reservation>().WithMany().HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<ApplicationUser>(user =>
         {
             user.ToTable("ApplicationUsers");

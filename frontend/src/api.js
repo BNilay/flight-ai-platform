@@ -45,6 +45,15 @@ export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${i
 export const getFlightSeats = (id, signal) => request(`/api/flights/${id}/seats`, { signal })
 export const getAdminAccess = (signal) => request('/api/admin/access', { signal })
 export const getAdminOverview = (signal) => request('/api/admin/overview', { signal })
+export const getAdminCampaigns = (signal) => request('/api/admin/campaigns/', { signal })
+export async function saveAdminCampaign(campaign, id) {
+  const { token } = await request('/api/auth/csrf')
+  return request(`/api/admin/campaigns/${id || ''}`, {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+    body: JSON.stringify(campaign),
+  })
+}
 export function getAdminReservations(filters, signal) {
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value != null))
   return request(`/api/admin/reservations?${query}`, { signal })

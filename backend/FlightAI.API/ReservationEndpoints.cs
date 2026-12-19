@@ -87,7 +87,7 @@ public static class ReservationEndpoints
         app.MapPost("/api/reservations", async (CreateReservationRequest request,
             [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken,
             HttpContext context, IAntiforgery antiforgery, FlightAiDbContext db,
-            DemoCalendarState calendar, CancellationToken cancellationToken) =>
+            DemoCalendarState calendar, CampaignService campaigns, CancellationToken cancellationToken) =>
         {
             if (!await antiforgery.IsRequestValidAsync(context))
                 return Results.BadRequest(new { error = "Geçersiz güvenlik anahtarı." });
@@ -206,6 +206,18 @@ public static class ReservationEndpoints
                     Stops = backOffer.Stops, DurationHours = backOffer.DurationHours, ExtraBaggageKg = returnRequest.ExtraBaggageKg,
                     BaggageFee = returnBaggageFee, SeatNumber = returnSeat, SeatFee = returnSeatFee });
             }
+            var segment = await campaigns.SegmentForUser(userId, cancellationToken);
+            var definitions = await db.CampaignDefinitions.AsNoTracking().Where(c => c.Active && c.Segment == segment).ToListAsync(cancellationToken);
+            var campaignTrips = new List<CampaignTrip> { new(offer.CabinClass, offer.Stops, offer.Price, offer.Airline) };
+            if (returnFlight is not null)
+            {
+                var returnOffer = returnFlight.FlightOffer;
+                campaignTrips.Add(new CampaignTrip(returnOffer.CabinClass, returnOffer.Stops, returnOffer.Price, returnOffer.Airline));
+            }
+            foreach (var campaign in definitions)
+                if (await campaigns.NextAvailable(userId, campaign.Id, cancellationToken) is null)
+                    db.ReservationCampaigns.Add(new ReservationCampaign { ReservationId = reservation.Id, CampaignId = campaign.Id,
+                        Name = campaign.Name, Percent = campaign.Percent, DiscountAmount = CampaignService.Discount(campaign, campaignTrips) });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Results.Ok(new
@@ -249,16 +261,10 @@ public static class ReservationEndpoints
             decimal discount = 0;
             if (!string.IsNullOrWhiteSpace(request.CampaignId))
             {
-                var campaign = await campaigns.ForUser(userId, cancellationToken);
-                if (campaign is null || campaign.Id != request.CampaignId || await campaigns.NextAvailable(userId, campaign.Id, cancellationToken) is not null)
+                var campaign = await db.ReservationCampaigns.AsNoTracking().SingleOrDefaultAsync(c => c.ReservationId == id && c.CampaignId == request.CampaignId, cancellationToken);
+                if (campaign is null || await campaigns.NextAvailable(userId, campaign.CampaignId, cancellationToken) is not null)
                     return Results.Conflict(new { error = "Kampanya artık kullanılamıyor. Lütfen seçiminizi yenileyin." });
-                var trip = await db.Reservations.AsNoTracking().Where(r => r.Id == id && r.ApplicationUserId == userId)
-                    .Select(r => new CampaignTrip(r.CabinClass, r.Stops, r.Price)).SingleAsync(cancellationToken);
-                var trips = new List<CampaignTrip> { trip };
-                var returnTrip = await db.ReservationLegs.AsNoTracking().Where(l => l.ReservationId == id && l.Direction == 1)
-                    .Select(l => new CampaignTrip(l.CabinClass, l.Stops, l.Price)).SingleOrDefaultAsync(cancellationToken);
-                if (returnTrip is not null) trips.Add(returnTrip);
-                discount = CampaignService.Discount(campaign, trips);
+                discount = campaign.DiscountAmount;
                 if (discount <= 0) return Results.Conflict(new { error = "Kampanya seçilen uçuş için uygun değil." });
             }
 

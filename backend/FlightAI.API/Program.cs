@@ -78,6 +78,7 @@ app.MapDiscoveryEndpoints();
 app.MapCampaignEndpoints();
 app.MapAdminAccess();
 app.MapAdminReservations();
+app.MapAdminCampaigns();
 app.MapGet("/api/flights", async (string? origin, string? destination, DateOnly? date, string? sort, int? page,
     FlightAiDbContext db, DemoCalendarState calendar, HttpContext context, RankingProfileService profiles,
     CancellationToken cancellationToken) =>

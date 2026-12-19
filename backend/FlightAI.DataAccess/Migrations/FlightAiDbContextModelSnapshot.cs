@@ -101,6 +101,83 @@ namespace FlightAI.DataAccess.Migrations
                     b.ToTable("ApplicationUsers", (string)null);
                 });
 
+            modelBuilder.Entity("FlightAI.Entities.CampaignDefinition", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Airline")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Segment")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CampaignDefinitions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Campaign_Percent", "\"Percent\" BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("CK_Campaign_Segment", "\"Segment\" BETWEEN 0 AND 3");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "economy10",
+                            Active = true,
+                            Condition = "economy",
+                            Name = "Ekonomi uçuşlarına özel indirim",
+                            Percent = 10,
+                            Segment = 0
+                        },
+                        new
+                        {
+                            Id = "direct8",
+                            Active = true,
+                            Condition = "direct",
+                            Name = "Direkt uçuşlara özel indirim",
+                            Percent = 8,
+                            Segment = 1
+                        },
+                        new
+                        {
+                            Id = "business10",
+                            Active = true,
+                            Condition = "business",
+                            Name = "Business uçuşlarına özel indirim",
+                            Percent = 10,
+                            Segment = 2
+                        },
+                        new
+                        {
+                            Id = "frequent8",
+                            Active = true,
+                            Condition = "all",
+                            Name = "Sık seyahat edenlere indirim",
+                            Percent = 8,
+                            Segment = 3
+                        });
+                });
+
             modelBuilder.Entity("FlightAI.Entities.DemoCustomerLink", b =>
                 {
                     b.Property<string>("ApplicationUserId")
@@ -323,6 +400,31 @@ namespace FlightAI.DataAccess.Migrations
                     b.HasIndex("DemoFlightId");
 
                     b.ToTable("Reservations");
+                });
+
+            modelBuilder.Entity("FlightAI.Entities.ReservationCampaign", b =>
+                {
+                    b.Property<long>("ReservationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CampaignId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ReservationId", "CampaignId");
+
+                    b.ToTable("ReservationCampaigns");
                 });
 
             modelBuilder.Entity("FlightAI.Entities.ReservationLeg", b =>
@@ -675,6 +777,15 @@ namespace FlightAI.DataAccess.Migrations
                     b.Navigation("ApplicationUser");
 
                     b.Navigation("DemoFlight");
+                });
+
+            modelBuilder.Entity("FlightAI.Entities.ReservationCampaign", b =>
+                {
+                    b.HasOne("FlightAI.Entities.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FlightAI.Entities.ReservationLeg", b =>
