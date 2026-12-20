@@ -10,6 +10,7 @@ public sealed record RegisterRequest(string? FirstName, string? LastName, string
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record ForgotPasswordRequest(string? Email);
 public sealed record ResetPasswordRequest(string? Email, string? Token, string? NewPassword);
+public sealed record UpdateProfileRequest(string? FirstName, string? LastName, string? Phone);
 
 public static class AuthEndpoints
 {
@@ -96,8 +97,28 @@ public static class AuthEndpoints
         }).RequireAuthorization();
         group.MapGet("/me", async (HttpContext context, UserManager<ApplicationUser> users) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             var user = await users.GetUserAsync(context.User);
             return user is null ? Results.Unauthorized() : Results.Ok(new { user.Id, user.FirstName, user.LastName, user.Email, phone = user.PhoneNumber });
         }).RequireAuthorization();
+        group.MapPut("/me", async (UpdateProfileRequest request, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken,
+            HttpContext context, IAntiforgery antiforgery, UserManager<ApplicationUser> users) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest(new { error = "Geçersiz güvenlik anahtarı." });
+            var user = await users.GetUserAsync(context.User);
+            if (user is null) return Results.Unauthorized();
+            var first = request.FirstName?.Trim(); var last = request.LastName?.Trim(); var phone = request.Phone?.Trim();
+            var errors = new Dictionary<string, string[]>();
+            if (string.IsNullOrWhiteSpace(first) || first.Length > 100) errors["firstName"] = ["Ad zorunludur ve en fazla 100 karakter olabilir."];
+            if (string.IsNullOrWhiteSpace(last) || last.Length > 100) errors["lastName"] = ["Soyad zorunludur ve en fazla 100 karakter olabilir."];
+            if (string.IsNullOrWhiteSpace(phone) || phone.Length > 30 || !new PhoneAttribute().IsValid(phone)) errors["phone"] = ["Geçerli bir telefon numarası zorunludur."];
+            if (errors.Count > 0) return Results.ValidationProblem(errors);
+            user.FirstName = first!; user.LastName = last!;
+            if (user.PhoneNumber != phone) { user.PhoneNumber = phone; user.PhoneNumberConfirmed = false; }
+            var result = await users.UpdateAsync(user);
+            if (!result.Succeeded) return Results.Conflict(new { error = "Bilgiler kaydedilemedi. Lütfen tekrar deneyin." });
+            return Results.Ok(new { user.Id, user.FirstName, user.LastName, user.Email, phone = user.PhoneNumber });
+        }).RequireAuthorization().WithSummary("Giriş yapan kullanıcının hesap bilgilerini günceller");
     }
 }

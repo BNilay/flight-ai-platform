@@ -1,5 +1,6 @@
 .page { max-width: 1040px; margin: 0 auto; padding: 32px 24px; }
 .brand { color: #1856a4; font-size: 1.5rem; font-weight: 800; padding: 0; background: transparent; border: 0; }
+.brand img { display: block; width: 180px; height: 44px; object-fit: cover; border-radius: 6px; }
 .brand:focus-visible { outline: 2px solid #1856a4; outline-offset: 4px; }
 .content { margin-top: 32px; display: grid; gap: 24px; align-items: start; }
 .content.with-form { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); }
@@ -13,11 +14,19 @@ h1 { color: #102b50; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; max-
 .header-inner, .account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .header { width: 100vw; margin: -32px 0 0 calc(50% - 50vw); background: #e7f0fb; border-bottom: 1px solid #d6e4f5; }
 .header-inner { max-width: 1040px; margin: 0 auto; padding: 14px 24px; justify-content: space-between; }
+.account-menu { position: relative; max-width: 100%; }
+.account-menu-toggle { display: flex; align-items: center; gap: 8px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.account-menu-options { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; display: grid; min-width: 200px; max-width: min(280px, calc(100vw - 48px)); padding: 6px; background: white; border: 1px solid #d6e4f5; border-radius: 12px; box-shadow: 0 12px 30px rgba(16, 43, 80, .16); }
+.account-menu-options button { width: 100%; padding: 10px 12px; color: #243f60; background: transparent; border: 0; text-align: left; }
+.account-menu-options button:hover, .account-menu-options button:focus-visible { background: #eaf3ff; outline: 2px solid transparent; }
 button { border: 1px solid #1856a4; border-radius: 8px; padding: 10px 16px; background: #1856a4; color: white; font: inherit; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
 .secondary { background: white; color: #1856a4; }
 .text-button { padding: 0; border: 0; background: none; color: #1856a4; text-align: left; text-decoration: underline; }
 .form-card { width: 100%; padding: clamp(24px, 3vw, 32px); background: white; border: 1px solid #dbe7f6; border-radius: 18px; box-shadow: 0 12px 32px rgba(16, 43, 80, .08); }
+.account-profile form { max-width: 520px; margin-top: 20px; }
+.account-profile input[readonly] { background: #f4f8fd; color: #526982; }
+.account-profile button[type='submit'] { justify-self: start; }
 .auth-eyebrow { margin: 0 0 8px; color: #2667bd; font-size: .75rem; font-weight: 800; letter-spacing: .08em; }
 .form-card h2 { margin: 0; color: #102b50; font-size: 1.65rem; }
 .auth-description { margin: 8px 0 22px; color: #617994; line-height: 1.5; }
@@ -79,10 +88,30 @@ input, select { width: 100%; border: 1px solid #afc4dc; border-radius: 8px; padd
 .payment-summary { margin: 12px 0 18px; }
 .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
-.admin-metrics div { display: grid; gap: 8px; padding: 16px; border: 1px solid #dbe7f6; border-radius: 12px; background: #f4f8fd; }
-.admin-metrics strong { color: #102b50; font-size: 1.5rem; }
+.admin-panel { padding: clamp(20px, 4vw, 32px); }
+.admin-panel h2 { margin: 4px 0; color: #102b50; }
+.admin-eyebrow { margin: 0; color: #2667bd; font-size: .75rem; font-weight: 800; letter-spacing: .08em; }
+.admin-role { display: inline-block; padding: 7px 12px; border-radius: 99px; background: #e8f2ff; color: #1856a4; font-weight: 600; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+.admin-actions button { padding: 14px 18px; font-weight: 600; }
+.admin-metrics div { display: grid; gap: 8px; padding: 20px; border: 1px solid #dbe7f6; border-radius: 12px; background: #f4f8fd; }
+.admin-metrics span { color: #526982; }
+.admin-metrics strong { color: #102b50; font-size: 1.8rem; }
 .admin-filters { margin-top: 18px; }
-.admin-leg { margin-top: 12px; padding: 12px; background: #f4f8fd; border-radius: 8px; }
+.admin-filter-panel { padding: 18px; background: #f4f8fd; border: 1px solid #dbe7f6; border-radius: 12px; }
+.admin-leg { margin-top: 12px; padding: 16px; background: #f4f8fd; border: 1px solid #e1ecf8; border-radius: 10px; }
+.admin-leg strong { color: #1856a4; }
+.admin-leg p { margin: 8px 0 0; }
+.admin-campaign-list { display: grid; gap: 12px; margin: 20px 0; }
+.admin-campaign-card { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; background: #f8fbff; }
+.admin-campaign-card strong { color: #102b50; }
+.admin-campaign-card p { color: #526982; }
+.admin-campaign-status { padding: 5px 10px; border-radius: 99px; font-size: .85rem; font-weight: 600; }
+.admin-campaign-status.active { color: #17603c; background: #dff4e8; }
+.admin-campaign-status.inactive { color: #59616d; background: #e7edf5; }
+.admin-campaign-editor { padding: 20px; background: #f4f8fd; border: 1px solid #dbe7f6; border-radius: 12px; }
+.admin-campaign-editor h3 { margin-top: 0; color: #102b50; }
+.admin-campaign-form { max-width: 600px; }
 .reservation-item { padding: 18px; border: 1px solid #dbe7f6; border-radius: 12px; }
 .reservation-status { padding: 5px 10px; border-radius: 99px; background: #e7edf5; font-size: .9rem; }
 .reservation-status.confirmed { background: #dff4e8; color: #17603c; }

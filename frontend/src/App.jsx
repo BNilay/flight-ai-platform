@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { forgotPassword, getAdminAccess, getApiHealth, getCurrentUser, login, logout, register, resetPassword } from './api'
 import FlightSearch from './FlightSearch'
 import Reservations from './Reservations'
 import Campaigns from './Campaigns'
 import AdminOverview from './AdminOverview'
+import Account from './Account'
+import flightAiLogo from './assets/flightai-logo.png'
 import './App.css'
 
 const initialForm = { firstName: '', lastName: '', phone: '', email: '', password: '', isAdult: false }
@@ -25,6 +27,21 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenu = useRef(null)
+  const accountMenuButton = useRef(null)
+  const userId = user?.id
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    function closeOutside(event) { if (!accountMenu.current?.contains(event.target)) setAccountMenuOpen(false) }
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') { setAccountMenuOpen(false); accountMenuButton.current?.focus() }
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeOnEscape) }
+  }, [accountMenuOpen])
 
   useEffect(() => {
     if (resetLink) window.history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -39,11 +56,11 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     const controller = new AbortController()
-    getAdminAccess(controller.signal).then(setAdminAccess).catch(() => { if (!controller.signal.aborted) setAdminAccess(null) })
+    getAdminAccess(controller.signal).then((access) => { setAdminAccess(access); setView('admin') }).catch(() => { if (!controller.signal.aborted) setAdminAccess(null) })
     return () => controller.abort()
-  }, [user])
+  }, [userId])
 
   useEffect(() => {
     function handleResetLink() {
@@ -134,15 +151,27 @@ function App() {
     <main className="page">
       <header className="header">
         <div className="header-inner">
-        <button type="button" className="brand" onClick={() => { setView('search'); setDiscoveryRoute(null); changeMode(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>FlightAI</button>
+        <button type="button" className="brand" aria-label="FlightAI ana sayfa" onClick={() => { setView('search'); setDiscoveryRoute(null); changeMode(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src={flightAiLogo} alt="" /></button>
         {sessionStatus === 'checking' ? <span>Oturum kontrol ediliyor…</span> : user ? (
-          <div className="account"><span>Merhaba, {user.firstName}</span><button className="secondary" onClick={() => setView('search')}>Uçuş ara</button><button className="secondary" onClick={() => setView('reservations')}>Rezervasyonlarım</button><button className="secondary" onClick={() => setView('campaigns')}>Kampanyalarım</button>{adminAccess && <button className="secondary" onClick={() => setView('admin')}>Admin paneli</button>}<button className="secondary" disabled={busy} onClick={signOut}>Çıkış yap</button></div>
+          <nav className="account" aria-label="Hesap ve uçuş arama">
+            <button className="secondary" onClick={() => { setAccountMenuOpen(false); setView('search') }}>Uçuş ara</button>
+            <div className="account-menu" ref={accountMenu}>
+              <button type="button" className="account-menu-toggle" ref={accountMenuButton} aria-expanded={accountMenuOpen} aria-controls="account-menu-options" onClick={() => setAccountMenuOpen((open) => !open)}>Merhaba, {user.firstName} <span aria-hidden="true">▾</span></button>
+              {accountMenuOpen && <div className="account-menu-options" id="account-menu-options">
+                <button type="button" onClick={() => { setView('account'); setAccountMenuOpen(false) }}>Hesabım</button>
+                <button type="button" onClick={() => { setView('reservations'); setAccountMenuOpen(false) }}>Rezervasyonlarım</button>
+                <button type="button" onClick={() => { setView('campaigns'); setAccountMenuOpen(false) }}>Kampanyalarım</button>
+                {adminAccess && <button type="button" onClick={() => { setView('admin'); setAccountMenuOpen(false) }}>Admin paneli</button>}
+                <button type="button" disabled={busy} onClick={() => { setAccountMenuOpen(false); signOut() }}>Çıkış yap</button>
+              </div>}
+            </div>
+          </nav>
         ) : sessionStatus === 'unavailable' ? <span>Oturum bilgisine ulaşılamadı.</span> : (
           <nav className="account" aria-label="Hesap"><button className="secondary" onClick={() => changeMode('login')}>Giriş yap</button><button onClick={() => changeMode('register')}>Kayıt ol</button></nav>
         )}
         </div>
       </header>
-      <div className={`content ${mode && (!user || mode === 'reset') ? 'with-form' : ''}`}>
+      {(view !== 'admin' || mode === 'reset') && <div className={`content ${mode && (!user || mode === 'reset') ? 'with-form' : ''}`}>
       <section className="card">
         <p className="eyebrow">Uçuş keşfine hoş geldiniz</p>
         <h1>Bir sonraki yolculuğunu keşfet.</h1>
@@ -170,8 +199,8 @@ function App() {
           <p className="auth-home"><button type="button" className="text-button" onClick={() => { changeMode(null); setView('search') }}>Ana sayfaya dön</button></p>
         </section>
       )}
-      </div>
-      {!(mode && (!user || mode === 'reset')) && (view === 'admin' && user ? <AdminOverview key={user.id} /> : view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />)}
+      </div>}
+      {!(mode && (!user || mode === 'reset')) && (view === 'admin' && user ? <AdminOverview key={user.id} /> : view === 'account' && user ? <Account key={user.id} user={user} onUpdated={setUser} /> : view === 'reservations' && user ? <Reservations key={user.id} onChooseRoute={(route) => { setDiscoveryRoute(route); setView('search') }} /> : view === 'campaigns' && user ? <Campaigns key={user.id} /> : <FlightSearch key={user?.id || 'guest'} isLoggedIn={Boolean(user)} user={user} initialRoute={discoveryRoute} />)}
       {message && <p className="message" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="notice">Bu uygulamadaki uçuşlar ve rezervasyonlar simülasyondur.</p>

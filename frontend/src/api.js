@@ -39,6 +39,10 @@ export const login = (details) => authPost('login', details)
 export const logout = () => authPost('logout')
 export const forgotPassword = (email) => authPost('forgot-password', { email })
 export const resetPassword = (details) => authPost('reset-password', details)
+export async function updateProfile(details) {
+  const { token } = await request('/api/auth/csrf')
+  return request('/api/auth/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(details) })
+}
 export const getRouteRecommendations = (signal) => request('/api/recommendations/routes', { signal })
 export const getReservations = (signal) => request('/api/reservations', { signal })
 export const getDiscoveryRoutes = (id, signal) => request(`/api/reservations/${id}/discovery`, { signal })

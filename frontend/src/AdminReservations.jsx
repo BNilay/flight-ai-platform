@@ -21,10 +21,10 @@ export default function AdminReservations({ onBack }) {
   }, [filters, page])
   function submit(event) { event.preventDefault(); setLoading(true); setPage(1); setFilters({ ...form }) }
   function changePage(nextPage) { setLoading(true); setPage(nextPage) }
-  return <section className="search-section" aria-labelledby="admin-reservations-title">
+  return <section className="search-section admin-panel" aria-labelledby="admin-reservations-title">
     <div className="section-header"><h2 id="admin-reservations-title">Yönetim · Rezervasyonlar</h2><button type="button" className="secondary" onClick={onBack}>Genel bakışa dön</button></div>
     <p className="hint">Bu kayıtlar simülasyondur. Tarih ve uçuş kodu filtreleri, görmeye yetkili olduğun uçuşlara uygulanır.</p>
-    <form className="search-form admin-filters" onSubmit={submit}>
+    <form className="search-form admin-filters admin-filter-panel" onSubmit={submit}>
       <label>Uçuş tarihi<input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
       <label>Durum<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="">Tümü</option><option value="pending">Bekliyor</option><option value="confirmed">Onaylandı</option><option value="expired">Süresi doldu</option></select></label>
       <label>Uçuş kodu<input maxLength={50} placeholder="Örn. I5-775" value={form.flightCode} onChange={(e) => setForm({ ...form, flightCode: e.target.value })} /></label>
